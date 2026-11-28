@@ -81,7 +81,13 @@ The bindings do not change the [actors API]({{% ref actors_api %}}) or the actor
 
 - **No fallback.** A bound actor type uses only its bound store. If that store is not loaded, the actor type's state operations fail with `ERR_ACTOR_STATE_STORE_NOT_FOUND` (HTTP `500`, gRPC `Internal`), whose message names the actor type and the store. Its state is never written to the default actor state store.
 - **The default actor state store is still required.** Actor hosting, placement, reminders and workflows depend on it, as before, even when every actor type is bound.
-- **Startup warning.** If a bound store is not loaded when the sidecar starts, Dapr logs a warning such as `Actor type TransactionActor is bound to state store wallet-transactions, which is not loaded`, and keeps starting.
+- **Startup warning.** If a bound store is not loaded when the sidecar starts, Dapr logs this warning and keeps starting:
+
+  ```
+  State operations of actor type TransactionActor will fail: actor type TransactionActor is bound to state store wallet-transactions, which is not loaded
+  ```
+
+  Dapr logs the same warning when the store is loaded but does not support transactions and ETags, with that reason after the colon.
 - **Hot reloading.** When [hot reloading]({{% ref "component-updates.md" %}}) is enabled, adding, updating or removing a bound state store component takes effect without restarting the sidecar. Removing it fails only the actor types bound to it; adding it back makes their existing state available again. Changing `spec.actors.stateStores` itself is a Configuration change, which gracefully restarts the sidecar like any other.
 - **Actors are deactivated when their bound store is removed or reloaded.** So that no actor keeps state it read from the previous store, Dapr deactivates the active actors of the actor types bound to the store. In-flight calls to those actors are drained as in a rebalance: with `drainRebalancedActors` enabled, they get `drainOngoingCallTimeout` to complete. The actors reactivate on their next call. Adding a bound store that was not loaded deactivates nothing.
 - **Timers do not survive a reload of the bound store.** [Actor timers]({{% ref "actors-timers-reminders.md" %}}) of the deactivated actors are deleted, and nothing registers them again. If an actor of a bound type needs periodic work to continue across a reload, register its timers again when it activates, or use reminders, which are persisted.
@@ -95,7 +101,7 @@ The sidecar refuses to start if `spec.actors.stateStores` is not valid:
 - An actor type can be listed only once in a binding, and can be bound to only one state store.
 - Internal actor types, such as the ones Dapr uses for workflows (`dapr.internal.*`), cannot be listed. To bind the workflow actor types, use [`spec.workflow.stateStore`](#bind-workflow-state-to-a-state-store).
 
-On Kubernetes, the Configuration resource also rejects an empty `name`, an empty `actorTypes` list and an empty actor type when it is applied.
+On Kubernetes, the Configuration resource also rejects an empty `name`, an empty `actorTypes` list, an empty actor type, a state store `name` that is repeated, and an actor type listed twice in one binding, when it is applied.
 
 ## Bind workflow state to a state store
 
@@ -120,7 +126,9 @@ The behavior described above applies, with these differences:
 - In a [multi-app workflow]({{% ref workflow-multi-app.md %}}), each app keeps the state of its own workflows and activities in the store of its own Configuration.
 
 {{% alert title="Warning" color="warning" %}}
-Setting or changing `spec.workflow.stateStore` does not migrate state. The workflows started with another store stay in that store, where Dapr no longer reads, lists or purges them: they are not found and do not continue. Set or change it only when the app has no workflows in progress.
+Setting or changing `spec.workflow.stateStore` does not migrate state. The workflows started with another store stay in that store, where Dapr no longer reads, lists or purges them: they are not found and do not continue. Reverting the field does not resume them. Set or change it only when the app has no workflows in progress.
+
+Workflow schedules are workflows in progress too: after the change they stop firing, with no error. Delete them before the change and create them again after it.
 {{% /alert %}}
 
 ## Roll out a binding
