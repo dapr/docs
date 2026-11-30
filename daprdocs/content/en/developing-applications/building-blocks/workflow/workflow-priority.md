@@ -105,7 +105,7 @@ id, err := client.ScheduleNewWorkflow(ctx, "OrderWF",
 
 `WithPriority` takes a level and a weight. The levels are `PRIORITY_LEVEL_CRITICAL`, `PRIORITY_LEVEL_HIGH`, `PRIORITY_LEVEL_NORMAL`, `PRIORITY_LEVEL_LOW` and `PRIORITY_LEVEL_BACKGROUND`, the same five as the Configuration names. `PRIORITY_LEVEL_UNSPECIFIED` or a weight of `0` leaves that field unset, so `api.WithPriority(protos.PriorityLevel_PRIORITY_LEVEL_HIGH, 0)` sets only the level. With the `workflow` package client, wrap the option: `workflow.NewWorkflowOptions(api.WithPriority(protos.PriorityLevel_PRIORITY_LEVEL_HIGH, 5))`.
 
-A start is rejected with `InvalidArgument` when the level is not one of the five, or the weight is above 1000.
+A start is rejected with `InvalidArgument` when the level is a value the enum does not have, or the weight is above 1000.
 
 ## Which value wins
 
