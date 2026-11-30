@@ -70,6 +70,7 @@ The following menu includes all of the configuration settings you can set:
 - [Middleware](#middleware)
 - [Name resolution](#name-resolution)
 - [Workflow](#workflow)
+- [Actors](#actors)
 - [Scope secret store access](#scope-secret-store-access)
 - [Access Control allow lists for building block APIs](#access-control-allow-lists-for-building-block-apis)
 - [Access Control allow lists for service invocation API](#access-control-allow-lists-for-service-invocation-api)
@@ -289,6 +290,25 @@ The `workflow` section contains properties for configuring [Workflows]({{% ref "
 | `priority.default` | object | Priority level and fairness weight for every workflow and activity without an entry of its own. Has `priorityLevel` (one of `critical`, `high`, `normal`, `low`, `background`) and `fairnessWeight` (1 to 1000), both optional. See [Workflow Priority and Fairness]({{% ref "workflow-priority.md" %}}). |
 | `priority.workflows` | array | Per-workflow-name priority. Each entry has `name`, `priorityLevel` and `fairnessWeight`. Inherited by the workflow's activities and child workflows. |
 | `priority.activities` | array | Per-activity-name priority. Each entry has `name`, `priorityLevel` and `fairnessWeight`. Beats the calling workflow's values. |
+| `stateStore` | string | Name of the state store component that keeps the state of the app's workflows, instead of the default actor state store. Setting or changing it does not migrate state. See [Bind workflow state to a state store]({{% ref "actors-state-store-binding.md#bind-workflow-state-to-a-state-store" %}}). |
+
+#### Actors
+
+The `actors` section contains properties for configuring [Actors]({{% ref "actors-overview.md" %}}).
+
+| Property | Type   | Description |
+|------------------|--------|-----|
+| `stateStores` | array | Binds actor types to state stores other than the default actor state store. Each entry has `name` (string, the state store component) and `actorTypes` (array of strings). See [Bind actor types to state stores]({{% ref "actors-state-store-binding.md" %}}). |
+
+```yaml
+spec:
+  actors:
+    stateStores:
+    - name: wallet-transactions
+      actorTypes: ["TransactionActor", "AuditActor"]
+    - name: wallet-balance
+      actorTypes: ["BalanceActor"]
+```
 
 #### Scope secret store access
 

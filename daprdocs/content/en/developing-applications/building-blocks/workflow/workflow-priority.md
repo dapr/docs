@@ -93,16 +93,19 @@ Workflow names are matched exactly. Level names are matched in any case, so `Cri
 Code can set a level and weight on the start request. This is the right place for a priority that depends on the request, such as a paying customer's order, that the operator cannot know ahead of time.
 
 ```go
-import "github.com/dapr/durabletask-go/api"
+import (
+	"github.com/dapr/durabletask-go/api"
+	"github.com/dapr/durabletask-go/api/protos"
+)
 
 id, err := client.ScheduleNewWorkflow(ctx, "OrderWF",
 	api.WithInput(order),
-	api.WithPriority("high", 5))
+	api.WithPriority(protos.PriorityLevel_PRIORITY_LEVEL_HIGH, 5))
 ```
 
-`WithPriority` takes a level name and a weight. An empty level or a weight of `0` leaves that field unset, so `api.WithPriority("high", 0)` sets only the level. With the `workflow` package client, wrap the option: `workflow.NewWorkflowOptions(api.WithPriority("high", 5))`.
+`WithPriority` takes a level and a weight. The levels are `PRIORITY_LEVEL_CRITICAL`, `PRIORITY_LEVEL_HIGH`, `PRIORITY_LEVEL_NORMAL`, `PRIORITY_LEVEL_LOW` and `PRIORITY_LEVEL_BACKGROUND`, the same five as the Configuration names. `PRIORITY_LEVEL_UNSPECIFIED` or a weight of `0` leaves that field unset, so `api.WithPriority(protos.PriorityLevel_PRIORITY_LEVEL_HIGH, 0)` sets only the level. With the `workflow` package client, wrap the option: `workflow.NewWorkflowOptions(api.WithPriority(protos.PriorityLevel_PRIORITY_LEVEL_HIGH, 5))`.
 
-A start is rejected with `InvalidArgument` when the level is not one of the five names, or the weight is above 1000.
+A start is rejected with `InvalidArgument` when the level is not one of the five, or the weight is above 1000.
 
 ## Which value wins
 
@@ -117,7 +120,7 @@ Level and weight are resolved separately. For each field, the first source that 
 So an entry in Configuration always beats a value from code, a value from code beats `default`, and a workflow with neither gets `default`. With the example above:
 
 - `PaymentTransfer` runs at `critical` with weight 10, whatever the start request said.
-- `OrderWF` started with `api.WithPriority("high", 5)` runs at `high` 5, because it has no entry of its own. Started with no priority, it runs at `normal` 1 from `default`.
+- `OrderWF` started with level high and weight 5 runs at `high` 5, because it has no entry of its own. Started with no priority, it runs at `normal` 1 from `default`.
 - `SendReceipt` called from `PaymentTransfer` runs at `critical` with weight 3: the level from the workflow, the weight from its own entry.
 
 ## Inheritance
