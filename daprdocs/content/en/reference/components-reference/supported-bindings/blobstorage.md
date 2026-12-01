@@ -338,7 +338,7 @@ The metadata parameters are:
 
 #### Response
 
-An HTTP 204 (No Content) and empty body will be retuned if successful.
+An HTTP 204 (No Content) and empty body will be returned if successful.
 
 ### List blobs
 
