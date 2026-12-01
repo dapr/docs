@@ -81,12 +81,12 @@ spec:
 | `priority.workflows` | array | Per-workflow-name values. They apply to the workflow's own turns. Every activity the workflow calls inherits them, and so does every child workflow it starts. |
 | `priority.activities` | array | Per-activity-name values. These beat the calling workflow's values. |
 | `[].name` | string | The workflow or activity name the entry applies to. |
-| `[].priorityLevel` | string | One of `critical`, `high`, `normal`, `low` or `background`, in any case. |
+| `[].priorityLevel` | string | One of `critical`, `high`, `normal`, `low` or `background`, in lower case. |
 | `[].fairnessWeight` | int | 1 to 1000. |
 
 Both fields are optional in every entry. An entry that sets only a level leaves the weight to the next source in the order below, and the other way round.
 
-Workflow names are matched exactly. Level names are matched in any case, so `Critical` and `critical` are the same level.
+Workflow names and level names are matched exactly, so `Critical` is rejected where `critical` is accepted, the same as `kubectl apply` does.
 
 ## Set a priority when starting a workflow
 

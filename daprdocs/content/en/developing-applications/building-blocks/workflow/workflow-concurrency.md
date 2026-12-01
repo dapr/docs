@@ -78,7 +78,7 @@ spec:
 | `activityConcurrencyLimits[].name` | string | Activity name to limit. |
 | `activityConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this activity. |
 | `workflowConcurrencyLimits[].name` | string | Workflow name to limit. |
-| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. |
+| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. A workflow's timer reminders and the terminate it cascades to its children count toward the limit of its name, the same as its other turns. |
 
 A trigger must satisfy **all** applicable limits. For example, if `globalMaxConcurrentActivityInvocations` is 200 and `SendEmail` has a per-name limit of 5, then at most 5 `SendEmail` activities can run, and all activities combined cannot exceed 200.
 
