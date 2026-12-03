@@ -417,6 +417,20 @@ Put the shortcode on its own line, with an empty line before and after it, and n
 
 To add a track, add an entry to `daprdocs/data/dapr_university.yaml` with a `topic`, `title`, `description` and `url`. The `topic` is the building block name as the docs use it, in lowercase, because the card says "Learn {topic} hands-on."
 
+### Dapr Support Pro CTA
+
+To point readers who run Dapr in production to [Dapr Support Pro](https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=contributing-docs), use the `dapr-support-pro` shortcode. It renders a card with a short message and a button to the Dapr Support Pro page.
+
+```
+{{</* dapr-support-pro variant="main" */>}}
+```
+
+- `variant` (optional): `main` (the default) for the end of a page, or `short` for a task or troubleshooting page where readers get stuck. The build fails on any other value.
+
+The button link carries UTM parameters, and `utm_content` is the page's file name, so each page is reported separately. The copy and the link live in `daprdocs/data/dapr_support_pro.yaml`.
+
+Use it only on operations, upgrade, troubleshooting and workflow pages, not on getting started pages or reference pages, and at most once per page. Put it on its own line, with an empty line before and after it. On a page with the card, the announcement banner leaves out its Dapr Support Pro item, so readers see the offer once.
+
 ### References
 
 [Docsy authoring guide](https://www.docsy.dev/docs/adding-content/)
