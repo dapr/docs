@@ -98,7 +98,7 @@ If a header value is a credential, keep the complete JSON object in a secret sto
 Only [Anthropic]({{% ref "/reference/components-reference/supported-conversation/anthropic.md" %}}), [DeepSeek]({{% ref "/reference/components-reference/supported-conversation/deepseek.md" %}}), [GoogleAI]({{% ref "/reference/components-reference/supported-conversation/googleai.md" %}}), [Hugging Face]({{% ref "/reference/components-reference/supported-conversation/hugging-face.md" %}}), [Ollama]({{% ref "/reference/components-reference/supported-conversation/ollama.md" %}}) and [OpenAI (including Azure OpenAI and the Responses API)]({{% ref "/reference/components-reference/supported-conversation/openai.md" %}}) components support the `headers` field. Mistral, AWS Bedrock and Echo mock LLM components do not support the field.
 {{% /alert %}}
 
-The component applies these rules:
+Setting the `headers` metadata field in the component applies these rules:
 
 - A header in `headers` replaces the header of the same name that the component sets. This includes the header that the component builds from `key`: `Authorization`, `x-api-key` for Anthropic, or `api-key` for Azure OpenAI.
 - A component that requires `key` still requires it when `headers` is set. If the gateway does its own authentication, set `key` to any non-empty value.
