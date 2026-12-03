@@ -96,7 +96,9 @@ When a workflow instance reaches a terminal state, Dapr picks the retention dura
 {{< mermaid >}}
 flowchart TD
     T["Instance reaches a terminal state"] --> E{"Entry for this<br/>workflow name?"}
-    E -->|yes| ES{"Entry sets a duration<br/>for this state?"}
+    E -->|yes| RF{"Entry sets<br/>retainForever?"}
+    RF -->|yes| N
+    RF -->|no| ES{"Entry sets a duration<br/>for this state?"}
     ES -->|yes| U1["Use the entry duration"]
     ES -->|no| EA{"Entry sets<br/>anyTerminal?"}
     EA -->|yes| U2["Use the entry anyTerminal"]
@@ -112,6 +114,7 @@ If none of these is set, the instance is not purged automatically.
 In the example above, a completed `OrderWorkflow` is purged immediately and a terminated `OrderWorkflow` is purged after 360 hours.
 A completed `AuditWorkflow` is purged after 2160 hours, and any other completed workflow is purged after 1 hour.
 A `LegalHoldWorkflow` is never purged automatically, whatever state it ends in.
+You can still remove it with an explicit purge, such as `dapr workflow purge`.
 
 The `name` must exactly match, including case, the name the workflow is registered with.
 A workflow version does not change the name.
