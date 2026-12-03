@@ -91,7 +91,9 @@ const PLACEMENTS = [
   },
 ];
 
-const CARD = '.d-promo-card';
+// The Dapr Support Pro CTA reuses the card styles; it is tested in
+// dapr-support-pro.spec.js.
+const CARD = '.d-promo-card:not(.d-support-pro)';
 
 // Load a page in a theme the way a reader gets it: the pre-paint script in
 // hooks/head-end.html picks the theme from prefers-color-scheme. Switching

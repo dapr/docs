@@ -212,6 +212,8 @@ Watch [this video for an overview on Dapr Workflow](https://youtu.be/s1p9MNl4VGo
 
 {{< youtube id=s1p9MNl4VGo start=131 >}}
 
+{{< dapr-support-pro variant="main" >}}
+
 ## Next steps
 
 {{< button text="Workflow features and concepts >>" page="workflow-features-concepts.md" >}}
