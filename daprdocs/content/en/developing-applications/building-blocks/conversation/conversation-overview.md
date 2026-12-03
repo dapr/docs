@@ -106,7 +106,7 @@ Setting the `headers` metadata field in the component applies these rules:
 - The component does not send `headers` to the token endpoint, except for Anthropic. The Anthropic token endpoint is on the same origin as the model endpoint, so it gets the headers too.
 - When `headers` is set, the component does not follow a redirect to a different origin. This prevents the headers from reaching another host.
 
-The component fails to initialize when:
+The component fails to initialize when the following is true:
 
 - The field is not a JSON object of header names to string values.
 - A header name or a header value is not valid.
