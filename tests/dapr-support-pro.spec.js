@@ -28,6 +28,15 @@ const COPY = {
 
 const PLACEMENTS = [
   { path: '/developing-applications/building-blocks/workflow/workflow-overview/', variant: 'main', content: 'workflow-overview' },
+  { path: '/developing-applications/building-blocks/workflow/workflow-architecture/', variant: 'main', content: 'workflow-architecture' },
+  { path: '/operations/hosting/kubernetes/kubernetes-production/', variant: 'main', content: 'kubernetes-production' },
+  { path: '/operations/support/support-release-policy/', variant: 'main', content: 'support-release-policy' },
+  { path: '/operations/troubleshooting/common_issues/', variant: 'short', content: 'common_issues' },
+  { path: '/operations/troubleshooting/logs-troubleshooting/', variant: 'short', content: 'logs-troubleshooting' },
+  { path: '/operations/troubleshooting/api-logs-troubleshooting/', variant: 'short', content: 'api-logs-troubleshooting' },
+  { path: '/operations/troubleshooting/profiling-debugging/', variant: 'short', content: 'profiling-debugging' },
+  { path: '/operations/hosting/kubernetes/kubernetes-upgrade/', variant: 'short', content: 'kubernetes-upgrade' },
+  { path: '/operations/hosting/self-hosted/self-hosted-upgrade/', variant: 'short', content: 'self-hosted-upgrade' },
 ];
 
 const CARD = '.d-support-pro';
@@ -102,3 +111,37 @@ for (const p of PLACEMENTS) {
     }
   });
 }
+
+// The banner rotates three offers; its Dapr Support Pro item is left out on a
+// page that has the CTA, so a reader sees the offer once per page.
+const bannerSupportLinks = (page) =>
+  page.$$eval('#announcement-banner a.announcement-banner__link', (as) =>
+    as.map((a) => a.getAttribute('href')).filter((h) => h.includes('/dapr-support')));
+
+test('banner leaves out its Support Pro item on a page with the CTA', async ({ page }) => {
+  await page.goto(PLACEMENTS[2].path, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#announcement-banner')).toHaveCount(1);
+  expect(await bannerSupportLinks(page)).toEqual([]);
+});
+
+for (const path of ['/concepts/building-blocks-concept/', '/contributing/docs-contrib/contributing-docs/']) {
+  test(`banner keeps its tracked Support Pro item on ${path}`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(await bannerSupportLinks(page)).toEqual([BASE + 'announcement-banner']);
+  });
+}
+
+test('Enterprise support page links to Dapr Support with UTMs', async ({ page }) => {
+  await page.goto('/enterprise-support/', { waitUntil: 'domcontentloaded' });
+  // The inline "Dapr Support" link and the "Learn more" button (role=button).
+  const hrefs = await page.$$eval('.td-content a[href*="/dapr-support"]', (as) =>
+    as.map((a) => a.getAttribute('href')));
+  expect(hrefs).toEqual([BASE + 'enterprise-support', BASE + 'enterprise-support']);
+});
+
+test('Dapr Support integration page links carry the UTMs', async ({ page }) => {
+  await page.goto('/integrations/diagrid/dapr-support/', { waitUntil: 'domcontentloaded' });
+  const hrefs = await page.$$eval('.td-content a[href*="/dapr-support"]', (as) =>
+    as.map((a) => a.getAttribute('href')));
+  expect(hrefs).toEqual([BASE + 'dapr-support', BASE + 'dapr-support']);
+});

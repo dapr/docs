@@ -54,7 +54,7 @@ Checked against the Docsy v0.12.0 module cache; none of these paths exist
 there, so there is no upstream file to reconcile against on a Hugo/Docsy
 upgrade. Listed here so the reader knows they were audited, not overlooked.
 
-- `_partials/announcement-banner.html` — site-wide announcement banner, included from our `navbar.html` override.
+- `_partials/announcement-banner.html` — site-wide announcement banner, included from our `navbar.html` override. An item with `support_pro: true` in `hugo.yaml` is left out on pages that use the `dapr-support-pro` shortcode (checked with `.RawContent`), so those pages show the Support Pro offer once.
 - `_partials/cookie-banner.html` — cookie-consent banner markup.
 - `_partials/mermaid.html` — mermaid render partial (see Diagrams, spec §8).
 - `_partials/components/*.html` (`bindings`, `componenttoc`, `configuration-stores`, `conversation`, `cryptography`, `description`, `locks`, `middleware`, `name-resolution`, `pubsub`, `search`, `secret-stores`, `state-stores`, `vector`) — Dapr components-reference table/TOC partials, all Dapr-content-specific.

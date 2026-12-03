@@ -233,6 +233,8 @@ Below is a list of software that the latest version of Dapr (v{{% dapr-latest-ve
 | [Open Telemetry collector (OTEL)](https://github.com/open-telemetry/opentelemetry-collector/releases)|                                                                                                                              v0.101.0|
 | [Prometheus](https://prometheus.io/download/)             |                                                                                                                              v2.28 |
 
+{{< dapr-support-pro variant="main" >}}
+
 ## Related links
 
 - Read the [Versioning Policy]({{% ref support-versioning.md %}})
