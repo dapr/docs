@@ -65,6 +65,7 @@ spec:
 For example, you may want to purge high-volume order workflows as soon as they complete, while keeping audit workflows for 90 days.
 Use the `workflows` list under `stateRetentionPolicy` to set retention durations for specific workflow names.
 Each entry takes a `name` and the same `anyTerminal`, `completed`, `failed`, and `terminated` fields as the app-wide policy.
+An entry can instead set `retainForever: true` to exempt that workflow from every retention duration, so its instances are never purged automatically.
 
 ```yaml
 kind: Configuration
@@ -81,6 +82,8 @@ spec:
           failed: "720h"
         - name: AuditWorkflow
           anyTerminal: "2160h"
+        - name: LegalHoldWorkflow
+          retainForever: true
 ```
 
 When a workflow instance reaches a terminal state, Dapr picks the retention duration in this order:
@@ -108,6 +111,7 @@ flowchart TD
 If none of these is set, the instance is not purged automatically.
 In the example above, a completed `OrderWorkflow` is purged immediately and a terminated `OrderWorkflow` is purged after 360 hours.
 A completed `AuditWorkflow` is purged after 2160 hours, and any other completed workflow is purged after 1 hour.
+A `LegalHoldWorkflow` is never purged automatically, whatever state it ends in.
 
 The `name` must exactly match, including case, the name the workflow is registered with.
 A workflow version does not change the name.
@@ -115,7 +119,7 @@ A child workflow is matched by its own name, not its parent's, so a parent and i
 In multi-app workflows, a child workflow running on another app follows that app's Configuration.
 `ContinueAsNew` keeps the name, and an instance ID that is re-scheduled under a different workflow name takes that name's durations.
 
-Each entry needs a `name` and at least one duration, and a name can appear only once in the list.
+Each entry needs a `name` and either `retainForever` or at least one duration, not both, and a name can appear only once in the list.
 Dapr refuses to start with a configuration that breaks these rules, and on Kubernetes the API server also rejects a Configuration whose entry has no `name` or repeats one.
 
 ## Related links
