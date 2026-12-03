@@ -78,9 +78,13 @@ spec:
 | `activityConcurrencyLimits[].name` | string | Activity name to limit. |
 | `activityConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this activity. |
 | `workflowConcurrencyLimits[].name` | string | Workflow name to limit. |
-| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. |
+| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. A workflow's timer reminders and the terminate it cascades to its children count toward the limit of its name, the same as its other turns. |
 
 A trigger must satisfy **all** applicable limits. For example, if `globalMaxConcurrentActivityInvocations` is 200 and `SendEmail` has a per-name limit of 5, then at most 5 `SendEmail` activities can run, and all activities combined cannot exceed 200.
+
+### Priority
+
+A limit decides how many activities run at once, not which ones. By default, activities waiting for a slot go in arrival order. To put important work first, and to share the remaining slots between workflow names in a fixed proportion, see [Workflow Priority and Fairness]({{% ref workflow-priority.md %}}).
 
 ## Per-sidecar limits
 
@@ -101,6 +105,8 @@ spec:
 |----------|------|-------------|
 | `maxConcurrentWorkflowInvocations` | int32 | Max concurrent workflow executions per sidecar. Default: unlimited. |
 | `maxConcurrentActivityInvocations` | int32 | Max concurrent activity executions per sidecar. Default: unlimited. |
+
+Under [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}) these two limits are also the slots each sidecar offers to the Scheduler, and both are required.
 
 These limits do not distinguish between different workflow or activity names. They apply to all workflows and activities running in the sidecar.
 
