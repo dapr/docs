@@ -98,6 +98,7 @@ Authenticating with Microsoft Entra ID is supported with Azure SQL only. All aut
 | `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Defaults to `dapr_metadata`. | `"dapr_metadata"`
 | `keyType`            | N        | The type of key used. Supported values: `"string"` (default), `"uuid"`, `"integer"`.| `"string"`
 | `keyLength`          | N        | The max length of key. Ignored if "keyType" is not `string`. Defaults to `"200"` | `"200"`
+| `databaseName`       | N        | The name of the database to use. Only used when the connection string does not specify a database. Alpha-numeric with underscores. Defaults to `"dapr"` | `"dapr"`
 | `schema`             | N        | The schema to use. Defaults to `"dbo"` | `"dapr"`,`"dbo"`
 | `indexedProperties`  | N        | List of indexed properties, as a string containing a JSON document. |  `'[{"column": "transactionid", "property": "id", "type": "int"}, {"column": "customerid", "property": "customer", "type": "nvarchar(100)"}]'`
 | `actorStateStore` | N | Indicates that Dapr should configure this component for the actor state store ([more information]({{% ref "state_api.md#configuring-state-store-for-actors" %}})). | `"true"`
