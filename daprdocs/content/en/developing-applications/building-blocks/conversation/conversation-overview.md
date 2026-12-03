@@ -94,7 +94,9 @@ spec:
 
 If a header value is a credential, keep the complete JSON object in a secret store and reference it with `secretKeyRef`. See [Reference secrets in components]({{% ref component-secrets.md %}}).
 
-The [Anthropic]({{% ref "/reference/components-reference/supported-conversation/anthropic.md" %}}), [DeepSeek]({{% ref "/reference/components-reference/supported-conversation/deepseek.md" %}}), [GoogleAI]({{% ref "/reference/components-reference/supported-conversation/googleai.md" %}}), [Hugging Face]({{% ref "/reference/components-reference/supported-conversation/hugging-face.md" %}}), [Ollama]({{% ref "/reference/components-reference/supported-conversation/ollama.md" %}}) and [OpenAI]({{% ref "/reference/components-reference/supported-conversation/openai.md" %}}) components support the `headers` field. For OpenAI, this includes Azure OpenAI and the Responses API. The Mistral component fails to initialize when the field is set. The AWS Bedrock and Echo components do not support the field.
+{{% alert title="Note" color="primary" %}}
+Only [Anthropic]({{% ref "/reference/components-reference/supported-conversation/anthropic.md" %}}), [DeepSeek]({{% ref "/reference/components-reference/supported-conversation/deepseek.md" %}}), [GoogleAI]({{% ref "/reference/components-reference/supported-conversation/googleai.md" %}}), [Hugging Face]({{% ref "/reference/components-reference/supported-conversation/hugging-face.md" %}}), [Ollama]({{% ref "/reference/components-reference/supported-conversation/ollama.md" %}}) and [OpenAI (including Azure OpenAI and the Responses API)]({{% ref "/reference/components-reference/supported-conversation/openai.md" %}}) components support the `headers` field. Mistral, AWS Bedrock and Echo mock LLM components do not support the field.
+{{% /alert %}}
 
 The component applies these rules:
 
