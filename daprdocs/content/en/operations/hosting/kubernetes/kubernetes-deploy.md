@@ -60,7 +60,7 @@ The `-k` flag initializes Dapr on the Kubernetes cluster in your current context
     ✅  Success! Dapr has been installed to namespace dapr-system. To verify, run "dapr status -k" in your terminal. To get started, go here: https://aka.ms/dapr-getting-started
     ```
     
- #### Install Dapr from the offical Dapr Helm chart (with development flag)
+ #### Install Dapr from the official Dapr Helm chart (with development flag)
 
 Adding the `--dev` flag initializes Dapr on the Kubernetes cluster on your current context, with the addition of Redis and Zipkin deployments.
 

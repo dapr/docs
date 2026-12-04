@@ -17,7 +17,7 @@ Retries and timeouts work together, with timeouts ensuring your system fails fas
 Dapr provides [default resiliency policies]({{% ref default-policies.md %}}), which you can [overwrite with user-defined retry policies.]({{% ref override-default-retries.md %}})
 
 {{% alert title="Important" color="warning" %}}
-Each [pub/sub component]({{% ref supported-pubsub %}}) has its own built-in retry behaviors. Explicity applying a Dapr resiliency policy doesn't override these implicit retry policies. Rather, the resiliency policy augments the built-in retry, which can cause repetitive clustering of messages.
+Each [pub/sub component]({{% ref supported-pubsub %}}) has its own built-in retry behaviors. Explicitly applying a Dapr resiliency policy doesn't override these implicit retry policies. Rather, the resiliency policy augments the built-in retry, which can cause repetitive clustering of messages.
 {{% /alert %}}
 
 {{% alert title="Note" color="primary" %}}
