@@ -62,11 +62,11 @@ services:
       - hello-dapr
     ports:
       - "3500:3500" # Expose the HTTP port to the host
-      - "50001:50001" # Expose the GRPC port to the host (Dapr Worfklows depends upon the GRPC channel)
+      - "50001:50001" # Expose the GRPC port to the host (Dapr Workflows depends upon the GRPC channel)
 
 ```
 
-Next, ensure that your `nodeapp` is running/debugging in your IDE of choice, and is exposed on the same port that you specifed above in the `compose.debug.yml` - In the example above this is set to port `8080`.
+Next, ensure that your `nodeapp` is running/debugging in your IDE of choice, and is exposed on the same port that you specified above in the `compose.debug.yml` - In the example above this is set to port `8080`.
 
 Next, stop any existing compose sessions you may have started, and run the following command to run both docker compose files combined together :
 
