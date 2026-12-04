@@ -65,6 +65,8 @@ Dapr enables mTLS with no extra code or complex configuration inside your produc
 
 Dapr includes an "on by default", automatic mTLS that provides in-transit encryption for traffic between Dapr sidecars. To achieve this, Dapr leverages a system service named `Sentry`, which acts as a Certificate Authority (CA)/Identity Provider and signs workload (app) certificate requests originating from the Dapr sidecar.
 
+From Dapr [1.19.N], Dapr-to-Dapr mTLS only accepts TLS 1.3 with a hybrid post-quantum key exchange (`X25519MLKEM768`, `SecP256r1MLKEM768` or `SecP384r1MLKEM1024`), so recorded traffic stays confidential as long as either ML-KEM or the classical curve is unbroken. A future quantum computer that breaks the curve alone cannot decrypt it. Every Dapr sidecar and control plane service must be built with Go 1.24 or later. See [TLS versions and key exchange]({{% ref "mtls#tls-versions-and-key-exchange" %}}).
+
 By default, a workload certificate is valid for 24 hours and the clock skew is set to 15 minutes.
 
 Unless you've provided existing root certificates, the Sentry service automatically creates and persists self-signed root certificates valid for one year. Dapr manages workload certificate rotation; if you bring your own certificates, Dapr does so with zero downtime to the application.
@@ -73,33 +75,58 @@ When root certificates are replaced (secret in Kubernetes mode and filesystem fo
 
 When a new Dapr sidecar initializes, it checks if mTLS is enabled. If so, a private key and certificate signing request are generated and sent to Sentry via a gRPC interface. The communication between the Dapr sidecar and Sentry is authenticated using the trust chain certificate, which is injected into each Dapr instance by the Dapr Sidecar Injector system service.
 
-### Workload identity key algorithm
+### Certificate key algorithms {#workload-identity-key-algorithm}
 
-Starting with Dapr **1.18**, Sentry generates workload identity keys using **Ed25519** instead of ECDSA P-256.
+These are the key algorithms Dapr uses when it generates keys itself:
 
-| Scope | Algorithm (pre-1.18) | Algorithm (1.18+) |
-|---|---|---|
-| Root CA and issuer CA keys | ECDSA P-256 (`ECDSAWithSHA256`) | Ed25519 (`PureEd25519`) |
-| Workload (sidecar) X.509 certificates | ECDSA P-256 | Ed25519 |
-| Injector / Operator webhook serving certs | ECDSA P-256 | **RSA** (intentional — see below) |
-| JWT / OIDC signing | RSA-2048 | RSA-2048 (unchanged) |
+| Key | Dapr 1.18, and 1.19 before [1.19.N] | Default from Dapr [1.19.N] | How to change it |
+|---|---|---|---|
+| Root CA and issuer CA keys, when Sentry generates a new CA | Ed25519 | ECDSA P-384 (`ECDSAWithSHA384`) | Sentry `--ca-key-algorithm` flag or Helm value `dapr_sentry.tls.keyAlgorithm`, or [bring your own CA]({{% ref "mtls#bringing-your-own-certificates" %}}) |
+| Workload (sidecar) keys | Ed25519 | ECDSA P-384 | daprd `--workload-key-algorithm` flag or `DAPR_WORKLOAD_KEY_ALGORITHM` environment variable (on Kubernetes, through the `dapr.io/env` annotation) |
+| Sentry, Placement and Scheduler keys | Ed25519 | ECDSA P-384 | Not configurable |
+| Injector and Operator keys (they serve Kubernetes webhooks) | RSA 2048 | RSA 3072 | Not configurable |
+| JWT / OIDC signing key, when Sentry generates it | RSA 2048 (RS256) | RSA 3072 (RS256) | Provide your own JWT signing key |
 
-The root and issuer rows describe the CA that Sentry generates itself. A root created with `dapr mtls renew-certificate` is different: the CLI generates its root key as ECDSA P-256, whatever algorithm Sentry uses. See [Root and issuer certificate upgrade using CLI]({{% ref "mtls.md#root-and-issuer-certificate-upgrade-using-cli-recommended" %}}).
+See [Key algorithms]({{% ref "mtls#workload-identity-key-algorithm" %}}) for the flag, Helm and environment variable values.
 
-**Why Ed25519?** Ed25519 keys are smaller than P-256 (32-byte private key; 32-byte public key vs. 65 bytes uncompressed for P-256), signatures are 64 bytes (vs. ~72 bytes for P-256 DER), signing and verification are faster, and the curve design eliminates several known side-channel attack surfaces.
+The signature on every certificate Sentry issues is made with Sentry's issuer key, so its algorithm follows the issuer key, not the key in the certificate signing request (CSR).
 
-**What stays RSA?** The Dapr injector and operator use RSA keys for their webhook serving certificates. Some managed Kubernetes distributions (including certain versions of GKE, EKS, and AKS) reject Ed25519 TLS certificates on admission webhook endpoints. RSA is retained there to ensure the sidecar injector and CRD conversion webhook remain reachable on all target environments. See [dapr/dapr#9873](https://github.com/dapr/dapr/pull/9873) for details.
+**Why ECDSA P-384 and RSA 3072?** They meet the classical baseline for public-key algorithms in NSA guidance (the Commercial National Security Algorithm Suite), which does not include Ed25519 or P-256. There is no published practical attack on Ed25519 or P-256. The change is a precaution and a stopgap: ECDSA and RSA are classical algorithms, so a large enough quantum computer would break them too. [Post-quantum certificates (ML-DSA)]({{% ref "mtls#post-quantum-certificates-ml-dsa" %}}) are available as an opt-in for self-hosted mode.
 
-**JWT signing** remains RSA-2048 for compatibility with cloud provider OIDC implementations, which have broad RSA support but inconsistent Ed25519 support. If you provide your own JWT signing key, `--jwt-signing-algorithm` (Helm value `dapr_sentry.jwt.signingAlgorithm`) can be `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384` or `ES512`, so the key must be RSA or ECDSA. `EdDSA` is not supported: daprd parses its JWT-SVIDs with the SPIFFE library, which does not accept EdDSA tokens, so no sidecar can get an identity from a Sentry that signs with EdDSA. Depending on the version, Sentry either exits at startup with `unsupported signature algorithm: EdDSA` or starts and leaves every sidecar without an identity.
+**Why do the webhooks use RSA?** The Dapr injector and operator use RSA keys for their webhook serving certificates. Some managed Kubernetes distributions (including certain versions of GKE, EKS, and AKS) reject Ed25519 TLS certificates on admission webhook endpoints. RSA is retained there to ensure the sidecar injector and CRD conversion webhook remain reachable on all target environments. See [dapr/dapr#9873](https://github.com/dapr/dapr/pull/9873) for details. These certificates are signed by the Sentry issuer, so their signature algorithm follows the CA.
 
-**Mixed-version rolling upgrades** are fully supported. Sentry signs workload CSRs from any algorithm client — the signature algorithm on the issued cert is determined by Sentry's issuer key, not the CSR. A 1.17.x sidecar submitting an ECDSA CSR receives an Ed25519-signed workload cert from a 1.18 Sentry during a rolling upgrade.
+**JWT signing** stays RSA (RS256) for compatibility with cloud provider OIDC implementations, which have broad RSA support but inconsistent support for other algorithms. If you provide your own JWT signing key, `--jwt-signing-algorithm` (Helm value `dapr_sentry.jwt.signingAlgorithm`) accepts `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384` and `ES512`, so the key must be RSA or ECDSA. `EdDSA` is not supported: daprd parses its JWT-SVIDs with the SPIFFE library, which does not accept EdDSA tokens, so no sidecar can get an identity from a Sentry that signs with EdDSA. From Dapr [1.19.N], Sentry refuses it and exits at startup with `unsupported signature algorithm: EdDSA`. Earlier versions start and leave every sidecar without an identity.
+
+#### Upgrading an existing cluster
+
+The defaults only apply when Dapr generates a key. On upgrade:
+
+- The stored CA is kept, as long as its keys are [allowed public keys](#allowed-public-keys): the `dapr-trust-bundle` secret in Kubernetes, or `ca.crt`, `issuer.crt` and `issuer.key` in self-hosted mode. If the issuer chain or its root uses a key that is not allowed, for example RSA 1024, Sentry does not replace the CA: it exits at startup with `failed to verify CA bundle` until you [rotate the CA]({{% ref "mtls#rotating-to-a-new-ca-key-algorithm" %}}). On a cluster whose CA was created by Dapr 1.18, or by 1.19 before [1.19.N], the certificates Sentry issues are still signed with Ed25519 until you [rotate the CA]({{% ref "mtls#rotating-to-a-new-ca-key-algorithm" %}}).
+- Sidecars and control plane services get ECDSA P-384 keys from their next certificate request.
+- The injector and operator webhook keys become RSA 3072 when those pods restart.
+- A JWT signing key that Sentry generated earlier is kept. To get an RSA 3072 key, remove the stored `jwt.key` and `jwks.json` (files, or keys in the `dapr-trust-bundle` secret) so that Sentry generates a new one. Tokens signed with the old key then stop verifying, and anything that caches the JWKS, such as a cloud identity provider, must fetch it again.
+
+**Mixed-version rolling upgrades** are supported, as long as every version involved is built with Go 1.24 or later (see [TLS versions and key exchange]({{% ref "mtls#tls-versions-and-key-exchange" %}})). Sentry signs CSRs for any [allowed public key](#allowed-public-keys), including the Ed25519 keys that older sidecars send, and the signature on the issued certificate is made with Sentry's issuer key.
+
+#### Allowed public keys
+
+From Dapr [1.19.N], Sentry only accepts these public keys, both in workload CSRs and in a CA you provide:
+
+- Ed25519
+- ECDSA P-256, P-384 or P-521
+- RSA from 2048 to 8192 bits
+- ML-DSA-65 or ML-DSA-87 (needs a Sentry built with Go 1.27 or later)
+
+Sentry rejects a CSR with any other key with the gRPC status `InvalidArgument` and the reason, for example `unsupported RSA key size 1024`.
+
+For a CA you provide, every certificate in the issuer chain, and every trust anchor that the issuer chain verifies to, must use an allowed key. Otherwise Sentry does not start and logs `failed to verify CA bundle` with the reason. Other trust anchors in the bundle, which the issuer chain does not use, are kept: Sentry only logs a warning naming each one whose key is not allowed.
 
 {{% alert title="FIPS / regulated environments" color="warning" %}}
-Ed25519 (Curve25519) may not satisfy FIPS 140 requirements; consult your compliance scope. FIPS 140-2 does not include Ed25519. FIPS 140-3 has provisional EdDSA support but approval status varies by module and jurisdiction. If your environment requires FIPS 140 compliance, supply your own root and issuer certificates generated with an approved algorithm (RSA or ECDSA P-256/P-384) using the [bring-your-own-certificates]({{% ref "mtls#bringing-your-own-certificates" %}}) path. When you bring your own CA, Sentry signs workload CSRs using the algorithm of the issuer key you provide, not Ed25519.
+The algorithms that Dapr [1.19.N] and later generate by default, ECDSA P-384 and RSA 3072, are FIPS-approved. A CA created by Dapr 1.18, or by 1.19 before [1.19.N], is Ed25519 and stays so until you rotate it, and you can still choose `ed25519` explicitly. Ed25519 (Curve25519) may not satisfy FIPS 140 requirements; consult your compliance scope. FIPS 140-2 does not include Ed25519. FIPS 140-3 has provisional EdDSA support but approval status varies by module and jurisdiction. If your environment requires FIPS 140 compliance, use an approved algorithm (RSA or ECDSA P-256/P-384) for the CA, either with `--ca-key-algorithm` when Sentry generates the CA, or with your own root and issuer certificates through the [bring-your-own-certificates]({{% ref "mtls#bringing-your-own-certificates" %}}) path. When you bring your own CA, Sentry signs workload CSRs using the algorithm of the issuer key you provide.
 {{% /alert %}}
 
 {{% alert title="Downgrade floor: 1.17.7" color="warning" %}}
-Sentry writes the Ed25519-keyed CA bundle to the `dapr-trust-bundle` Kubernetes secret. Sentry versions **before 1.17.7** cannot parse this bundle and crash on startup. Do not roll back from 1.18 or 1.19 to a version earlier than 1.17.7 without first rotating the CA. See [Downgrade]({{% ref "kubernetes-upgrade.md#downgrade" %}}) for the safe rollback path.
+Dapr 1.18, and 1.19 before [1.19.N], write an Ed25519-keyed CA bundle to the `dapr-trust-bundle` Kubernetes secret, and later versions keep it until you rotate the CA. Sentry versions **before 1.17.7** cannot parse this bundle and crash on startup. Do not roll back to a version earlier than 1.17.7 without first rotating the CA. The ECDSA P-384 CA that Dapr [1.19.N] and later generate does not have this problem, and needs no rotation to go back to 1.18 or to an earlier 1.19 patch. An ML-DSA CA must be rotated to a classical one before any downgrade. See [Downgrade]({{% ref "kubernetes-upgrade.md#downgrade" %}}) for the safe rollback path.
 {{% /alert %}}
 
 ### Container image references in workload certificates
@@ -412,3 +439,5 @@ Visit [this page]({{% ref support-security-issues %}}) to report a security issu
 ## Related links
 
 [Operational Security]({{% ref "security" %}})
+
+[Cryptographic inventory]({{% ref "cryptographic-inventory.md" %}}): the algorithms Dapr uses and where it uses post-quantum cryptography

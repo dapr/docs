@@ -9,7 +9,7 @@ weight: 3000
 ### Description
 This command can be used to renew expiring Dapr certificates. For example the Dapr Sentry service can generate default root and issuer certificates used by applications. For more information see [secure Dapr to Dapr communication]({{% ref "#secure-dapr-to-dapr-communication" %}})
 
-When it generates new certificates, the command creates the root key as ECDSA P-256, whatever algorithm Sentry uses for a CA it generates itself. A key passed with `--private-key` must be an ECDSA private key in SEC 1 PEM format (`-----BEGIN EC PRIVATE KEY-----`).
+From [CLI 1.19.N], when it generates new certificates, the command creates the root key as ECDSA P-384, whatever algorithm Sentry uses for a CA it generates itself, and the issuer key is always ECDSA P-384. A key passed with `--private-key` can be Ed25519, ECDSA P-256, P-384 or P-521, or RSA from 2048 to 8192 bits, in SEC 1, PKCS #1 or PKCS #8 PEM. CLI versions before [CLI 1.19.N] generate an ECDSA P-256 root key and accept only an ECDSA key in SEC 1 PEM (`-----BEGIN EC PRIVATE KEY-----`).
 
 ### Supported platforms
 

@@ -38,6 +38,16 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `defaultNamespace` | N | Default namespace to retrieve secrets from. If unset, the namespace must be specified for each key, as `namespace/secretName/key` | `"default-ns"` |
 | `kubeconfigPath` | N | The path to the kubeconfig file. If not specified, the component uses the default in-cluster config value | `"/path/to/kubeconfig"`
 
+## Post-quantum hybrid KEM keys
+
+From Dapr [1.19.N], this component supports the `MLKEM768-X25519` and `MLKEM1024-P384` key wrap algorithms. Store the key as a PEM value in the secret, with the label `<algorithm> PRIVATE KEY` or `<algorithm> PUBLIC KEY`. For example, to store a private key created as described in [Post-quantum hybrid KEM keys]({{% ref "howto-cryptography.md#post-quantum-hybrid-kem-keys" %}}):
+
+```bash
+kubectl create secret generic mykeys --from-file=mykey=mykey.pem
+```
+
+With `defaultNamespace` set to the secret's namespace, reference this key as `mykeys/mykey`.
+
 
 ## Related links
 [Cryptography building block]({{% ref cryptography %}})

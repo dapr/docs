@@ -162,7 +162,7 @@ Because `helm upgrade` resets values not passed on the command line, pass the se
 Do not roll back from 1.19 directly to 1.17.6 or earlier. The safe rollback target is 1.18.x.
 {{% /alert %}}
 
-Dapr 1.19 still issues the Ed25519 workload identity keys that Dapr 1.18 introduced, and Sentry persists the Ed25519-keyed CA in the `dapr-trust-bundle` secret. Sentry versions before 1.17.7 cannot parse this bundle and crash on startup with:
+Dapr 1.18, and 1.19 before [1.19.N], issue Ed25519 workload identity keys, and Sentry persists an Ed25519-keyed CA in the `dapr-trust-bundle` secret. Later versions keep that CA until you [rotate it]({{% ref "mtls.md#rotating-to-a-new-ca-key-algorithm" %}}). Sentry versions before 1.17.7 cannot parse this bundle and crash on startup with:
 
 ```
 fatal: error creating CA: failed to get CA bundle:
@@ -171,11 +171,19 @@ failed to verify CA bundle: unsupported key type ed25519.PrivateKey
 
 | From | To | Result |
 |---|---|---|
-| 1.19 | 1.18.x | Safe. 1.18 and 1.19 write the same trust bundle format. |
+| 1.19 | 1.18.x | Safe. 1.18 reads the Ed25519 trust bundle, and the ECDSA P-384 one that Dapr [1.19.N] and later generate. |
 | 1.19 | 1.17.7 or a later 1.17.x | Safe. 1.17.7 reads the Ed25519 trust bundle ([#9904](https://github.com/dapr/dapr/pull/9904)). |
-| 1.19 | 1.17.6 or earlier | Sentry crash-loops at startup. Roll back to 1.17.7 first, confirm `dapr status -k` is healthy, then downgrade from there. |
+| 1.19 | 1.17.6 or earlier | With an Ed25519 trust bundle, Sentry crash-loops at startup. Roll back to 1.17.7 first, confirm `dapr status -k` is healthy, then downgrade from there. |
 
 A downgrade to 1.18.x or 1.17.7 needs no CA rotation. Rotate the CA only if your target is below 1.17.7 or your security posture requires it.
+
+From Dapr [1.19.N], a CA that Sentry generates is ECDSA P-384, sidecars use ECDSA P-384 keys, and Dapr-to-Dapr mTLS requires TLS 1.3 with a hybrid key exchange (see [TLS versions and key exchange]({{% ref "mtls.md#tls-versions-and-key-exchange" %}})). Going back from [1.19.N] to an earlier 1.19 patch or to 1.18 needs no CA rotation either: the older Sentry reads the ECDSA P-384 CA, leaves it unchanged and issues certificates from it, and old and new sidecars and control plane services connect to each other in both directions while the rollback is in progress. Sidecars on the older version go back to Ed25519 keys, because they ignore `DAPR_WORKLOAD_KEY_ALGORITHM`.
+
+Before you go back to a version earlier than [1.19.N], undo what only [1.19.N] and later can read:
+
+- **ML-DSA CA or workload keys:** earlier versions cannot verify ML-DSA certificates. Remove the `mldsa65` or `mldsa87` workload key setting and [rotate to a classical CA]({{% ref "mtls.md#rotating-to-a-new-ca-key-algorithm" %}}) first.
+- **Workflow history signed with ML-DSA keys:** see [ML-DSA signing keys]({{% ref "workflow-history-signing.md#ml-dsa-signing-keys" %}}).
+- **Data encrypted with a hybrid KEM or AES-CBC key wrap algorithm:** earlier versions cannot decrypt it. See [Choose a key wrap algorithm]({{% ref "howto-cryptography.md#choose-a-key-wrap-algorithm" %}}).
 
 Downgrade in this order:
 

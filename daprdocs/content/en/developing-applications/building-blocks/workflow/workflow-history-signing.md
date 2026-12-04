@@ -297,11 +297,21 @@ The signing process works as follows:
    `SHA-256(previousSignatureDigest || eventsDigest)`.
 
 5. **Cryptographic signing**: The input is signed using the sidecar's SPIFFE
-   X.509 private key. The signing key type is whatever Sentry issues to the
-   sidecar; Dapr supports Ed25519, ECDSA P-256, and RSA. You don't choose the
-   key type per workflow: it follows from the [mTLS]({{% ref "mtls.md" %}})
-   setup (Dapr-generated keys default to Ed25519 from 1.18 onwards, custom CAs
-   sign with whatever algorithm the issuer key uses).
+   X.509 private key, which is the sidecar's
+   [workload key]({{% ref "mtls.md#workload-key-algorithm" %}}): ECDSA P-384
+   by default from Dapr [1.19.N] (Ed25519 before), or the algorithm set with
+   `--workload-key-algorithm`. Dapr signs
+   with Ed25519, ECDSA (on any curve, always over the 32-byte SHA-256 input),
+   RSA (PKCS #1 v1.5 with SHA-256), and post-quantum
+   [ML-DSA-65 and ML-DSA-87](#ml-dsa-signing-keys) keys. You don't choose the
+   key type per workflow: it follows from the sidecar's
+   [mTLS]({{% ref "mtls.md" %}}) setup.
+   From Dapr [1.19.N], each signature, and each child workflow and activity
+   completion attestation, records the algorithm that produced it.
+   Verification rejects a signature whose recorded algorithm does not match the
+   key type of its certificate; signatures written by earlier versions have no
+   value and are verified by key type alone.
+
 
 6. **Certificate resolution**: If the current SVID certificate matches the
    last entry in the certificate table, the existing index is reused.
@@ -311,6 +321,56 @@ The signing process works as follows:
 7. **Persistence**: The signature, any new certificate entry, and the history
    events are all persisted to the state store in a single transactional write,
    ensuring atomicity.
+
+### ML-DSA signing keys
+
+From Dapr [1.19.N], history signatures and child workflow and activity
+attestations work with post-quantum ML-DSA-65 and ML-DSA-87 (FIPS 204)
+workload keys. Set the sidecar's [workload key algorithm]({{% ref "mtls.md#workload-key-algorithm" %}})
+to `mldsa65` or `mldsa87`, and check the requirements in
+[post-quantum certificates (ML-DSA)]({{% ref "mtls.md#post-quantum-certificates-ml-dsa" %}}).
+Dapr signs with pure ML-DSA over the same 32-byte SHA-256 input as the other
+algorithms, with an empty context string.
+
+- **Mixed histories verify.** Each signature is checked against its own
+  certificate. A history can hold Ed25519, ECDSA or RSA signatures followed by
+  ML-DSA ones, for example after a sidecar restarts with an ML-DSA key, and
+  workflows, child workflows and activities work across apps that use
+  different key algorithms.
+- **ML-DSA-44 is refused** for both signing and verifying. Dapr does not
+  generate ML-DSA-44 keys.
+- **Enable ML-DSA keys only once every daprd involved supports them.** That is
+  every daprd that can run or load the workflow (every replica of the app),
+  every app that receives the app's child workflow or activity completions,
+  and every app that receives its propagated history. An older daprd cannot
+  verify an ML-DSA signature, so a running workflow that reaches one is
+  [failed as tampered](#tamper-of-an-in-flight-workflow) and does not resume.
+- **Rotating the root CA is not supported for signed workflows.** Moving to an
+  ML-DSA root key, like any change of root key, breaks verification of
+  workflows signed under the old root. Changing only the workload key
+  algorithm, under the same root, is a normal
+  [certificate rotation](#certificate-rotation). See
+  [long-running workflows and root CA expiry](#long-running-workflows-and-root-ca-expiry).
+
+ML-DSA signatures and certificates are much larger than classical ones. A
+workflow stores each signing certificate once (and again after every
+certificate rotation) and one signature per signed batch of events. Measured
+sizes of the entries as written to the state store:
+
+| Workload key (CA key) | Signature entry | Certificate entry | Completion attestation |
+|---|---|---|---|
+| Ed25519 (Ed25519) | 140 bytes | 704 bytes | 187 bytes |
+| Ed25519 (ML-DSA-65) | 140 bytes | 9,153 bytes | 187 bytes |
+| ML-DSA-65 (ML-DSA-65) | 3,386 bytes | 11,082 bytes | 3,433 bytes |
+| ML-DSA-87 (ML-DSA-65) | 4,704 bytes | 11,723 bytes | 4,751 bytes |
+| ML-DSA-87 (ML-DSA-87) | 4,704 bytes | 15,000 bytes | 4,751 bytes |
+
+For example, a workflow with 10 signed batches under one certificate stores
+about 2.1 KB of signing data with Ed25519 and about 45 KB with ML-DSA-65.
+Most of the certificate size comes from the ML-DSA CA, not the workload key.
+A foreign certificate absorbed from an attestation (`ext-sigcert-NNNNNN`) is
+stored once and is about the same size as a certificate entry. State stores
+that save binary values as base64, such as SQLite, use a third more space.
 
 ### Verification on load
 
