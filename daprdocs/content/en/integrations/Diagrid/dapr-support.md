@@ -8,7 +8,7 @@ aliases:
   - /integrations/diagrid/diagrid-dapr-support/
 ---
 
-[Dapr Support](https://www.diagrid.io/dapr-support) from Diagrid provides commercial support for unmodified open source Dapr, delivered by the project's lead maintainers. It covers Dapr on any cloud, including self-managed Kubernetes, managed Kubernetes, and on-premises. Two plans are available, so you can match the level of support to your stage, from development to mission-critical production.
+[Dapr Support](https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=dapr-support) from Diagrid provides commercial support for unmodified open source Dapr, delivered by the project's lead maintainers. It covers Dapr on any cloud, including self-managed Kubernetes, managed Kubernetes, and on-premises. Two plans are available, so you can match the level of support to your stage, from development to mission-critical production.
 
 **Dapr Support Pro**
 
@@ -22,4 +22,4 @@ Cost-efficient support for teams in development, for $99/month, billed monthly. 
 
 Both plans include ten hours of structured onboarding with the Diagrid team. Many teams start on Pro and move to Enterprise before a production launch.
 
-{{< button text="Learn more about Dapr Support" link="https://www.diagrid.io/dapr-support" >}}
+{{< button text="Learn more about Dapr Support" link="https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=dapr-support" >}}
