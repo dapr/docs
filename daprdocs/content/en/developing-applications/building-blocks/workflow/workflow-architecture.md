@@ -310,6 +310,8 @@ Dapr uses a third actor type to handle this scenario: `dapr.internal.{namespace}
 The daprd that holds a pending work item registers a process-local waiter for its result. A result that lands on a different daprd is forwarded with a single internal call to the executor actor, which shares its ID with the workflow or activity actor that is waiting, so actor placement resolves it to the waiting host. On a single replica no forwarding call is made.
 The `dapr_runtime_workflow_completion_route_count` metric, tagged with `task_type` and `route` (`wait_local`, `wait_watch`, `complete_local`, `complete_actor`), shows which path each result took; a sustained `wait_watch` rate indicates that results are not landing on the waiting host.
 
+{{< dapr-support-pro variant="main" >}}
+
 ## Next steps
 
 {{< button text="Author workflows >>" page="howto-author-workflow.md" >}}

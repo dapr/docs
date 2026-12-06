@@ -132,6 +132,8 @@ You can use the following SDKs to author a workflow.
 
 ## Try out workflows
 
+{{< dapr-university-track track="dapr-workflow" position="middle" >}}
+
 ### Quickstarts and tutorials
 
 Want to put workflows to the test? Walk through the following quickstart and tutorials to see workflows in action:
@@ -209,6 +211,8 @@ This is especially important for multi-application workflows, where activities a
 Watch [this video for an overview on Dapr Workflow](https://youtu.be/s1p9MNl4VGo?t=131):
 
 {{< youtube id=s1p9MNl4VGo start=131 >}}
+
+{{< dapr-support-pro variant="main" >}}
 
 ## Next steps
 
