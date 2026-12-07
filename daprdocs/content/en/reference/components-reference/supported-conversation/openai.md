@@ -49,6 +49,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `apiVersion`| N | The API version to use. Required when the `apiType` is set to `azure`. | `2025-04-01-preview` |
 | `useResponsesAPI` | N | Send requests to the OpenAI Responses API (`/v1/responses`) instead of the Chat Completions API. Set this to use function tools with reasoning models that reject tools on Chat Completions. Requests are sent with `store: false`, so OpenAI keeps no conversation state. Not supported when `apiType` is set to `azure`: the component fails to initialize. Defaults to `false`. | `true` |
 | `reasoningSummary` | N | Ask the Responses API for a summary of the model's reasoning, returned in the choice's `message.reasoning`: `auto`, `concise`, or `detailed`. Requires `useResponsesAPI`: the component fails to initialize without it. OpenAI may require a verified organization to generate reasoning summaries. When unset, no summary is requested. Available from Dapr 1.20. | `auto` |
+| `headers` | N | HTTP headers to send on every request to the model endpoint, as a JSON object of header names to string values. A header in this field replaces the header of the same name that the component sets. This includes the header that the component builds from `key`: `Authorization`, or `api-key` when `apiType` is `azure`. See [Custom HTTP headers]({{% ref "conversation-overview.md#custom-http-headers" %}}). | `{"X-Tenant-ID": "tenant-a"}` |
 
 ## Reasoning
 
