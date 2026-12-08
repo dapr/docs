@@ -112,10 +112,17 @@ outputFormats:
     baseName: sidebar-nav
     isHTML: true
     notAlternative: true
+  # Renders /llms.txt from daprdocs/layouts/home.llms.txt: a plain-text
+  # Markdown index of the docs for AI assistants, workflow pages first.
+  LLMS:
+    mediaType: text/plain
+    baseName: llms
+    isPlainText: true
+    notAlternative: true
 
 # Comment out if you don't want the "print entire section" link enabled.
 outputs:
-  home: [HTML, RSS, SidebarNav]
+  home: [HTML, RSS, SidebarNav, LLMS]
   section: [HTML, print, RSS]
 
 params:
@@ -126,8 +133,10 @@ params:
     rotate_interval: 6000   # ms between auto-advances; 0 disables auto-rotate
     items:
       - text: "Get expert Dapr guidance and unlimited email support for your team, starting at $99/month."
-        link: "https://www.diagrid.io/dapr-support"
+        link: "https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=announcement-banner"
         link_text: "Buy Dapr Support Pro"
+        # Left out on pages with the dapr-support-pro shortcode, so the offer shows once.
+        support_pro: true
       - text: "See your local Dapr apps and workflows in real time, for free."
         link: "https://docs.diagrid.io/develop/local-development/dev-dashboard/"
         link_text: "Download the Dapr Dev Dashboard"

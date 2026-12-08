@@ -1,0 +1,14 @@
+{{- /*
+  Promotes Dapr Support Pro inside a docs page.
+  Usage: {{< dapr-support-pro variant="main" >}}
+  variant: main (end of page, default) or short (callout on a task page).
+  Copy and link: daprdocs/data/dapr_support_pro.yaml. Markup:
+  daprdocs/layouts/_partials/dapr-support-pro.html. The announcement banner
+  hides its Support Pro item on pages that use this shortcode.
+*/ -}}
+{{- $variant := .Get "variant" | default "main" -}}
+{{- if not (in (slice "main" "short") $variant) -}}
+  {{- errorf "dapr-support-pro: variant must be main or short, got %q in %s" $variant .Position -}}
+{{- else -}}
+  {{- partial "dapr-support-pro.html" (dict "variant" $variant "page" .Page) -}}
+{{- end -}}

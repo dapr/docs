@@ -118,6 +118,8 @@ As of version 1.0.0 onwards, existing certificate values will automatically be r
 
 {{< /tabpane >}}
 
+{{< dapr-support-pro variant="short" >}}
+
 ## Scheduler RBAC
 
 From Dapr 1.19, the Scheduler needs `get`, `list` and `watch` on `pods` in the Dapr control plane namespace to detect whether a Placement service is deployed. It needs this on every 1.19 upgrade, whether or not you enable scheduler placement. The Helm chart and `dapr upgrade -k` add it as the `dapr-scheduler-pods` Role and RoleBinding in the release namespace. The `dapr-scheduler` ClusterRole (or Role, in namespaced RBAC mode) keeps `namespaces` only.

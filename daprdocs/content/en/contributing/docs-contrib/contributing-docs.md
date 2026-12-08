@@ -43,6 +43,8 @@ Style and tone conventions should be followed throughout all Dapr documentation 
 
 Diagrams and images are invaluable visual aids for documentation pages. Use the diagram style and icons in the [Dapr Diagrams template deck](https://github.com/dapr/docs/tree/v1.14/daprdocs/static/presentations). 
 
+Some diagrams are generated from code instead of drawn in the deck. If you are adding or changing one of those, see [Generated diagrams](#generated-diagrams) below.
+
 The process for creating diagrams for your documentation:
 
 1. Download the [Dapr Diagrams template deck](https://github.com/dapr/docs/tree/v1.14/daprdocs/static/presentations) to use the icons and colors.
@@ -53,6 +55,82 @@ The process for creating diagrams for your documentation:
   - For more information on calling out images using shortcode, see the [Images guidance](#images) section below.
 1. Add the diagram to the appropriate section in your documentation using the HTML `<image>` tag.
 1. In your PR, comment the diagram slide (not the screen capture) so it can be reviewed and added to the diagram deck by maintainers.
+
+## Generated diagrams
+
+Some diagrams in these docs are not images at all. They are generated SVG
+scenes: a small JavaScript file describes the drawing, a build step renders
+it, and the page inlines the result. A generated diagram paints in the site's
+own theme tokens, so it follows the light and dark toggle; its text is real
+text, so it can be selected, searched and read aloud by a screen reader; and a
+change to it is reviewed as a diff rather than as a replacement screenshot.
+
+**Follow the diagram skill** at
+[`skills/vector-2d-diagrams/SKILL.md`](https://github.com/dapr/docs/blob/v1.19/skills/vector-2d-diagrams/SKILL.md)
+whenever you add or change one. It is the design system for these drawings:
+the canvas, colour and line rules, the shape vocabulary, where labels and
+arrows go, how brand marks are sourced and licensed, the accessibility rules,
+the workflow to follow, and a list of the traps already hit. Read it yourself,
+or point your coding agent at it. Diagrams drawn to it look like one another,
+which is the whole point of having it.
+
+The workflow, in short:
+
+1. Write the scene in `diagrams/scenes/<name>.mjs` and register it in
+   `diagrams/scenes/index.mjs`.
+1. Run `npm run export:diagrams`. It writes the inlined drawing to
+   `daprdocs/assets/diagrams/<name>.svg` and a standalone copy to
+   `daprdocs/static/diagrams/<name>.svg`. Then run `npm run export:pngs`,
+   which renders the standalone copy to `daprdocs/static/diagrams/<name>.png`,
+   the file behind the page's "Download PNG" button. Commit all three. The
+   two steps are not alike: the SVG export is plain Node, but the PNG step
+   drives a browser, so it needs Chromium installed (`npx playwright install
+   chromium`). It only re-renders the scenes that changed, so an unchanged
+   diagram's PNG does not churn in git. `--force` re-renders everything.
+1. Place it on the page with the `diagram` shortcode:
+
+   ```
+   {{</* diagram service-invocation */>}}
+   ```
+
+   A drawing that reads better below the full column width takes an optional
+   `width`, a whole percentage from 10 to 100. Hugo does not allow positional
+   and named parameters in the same call, so a call that passes `width` names
+   the scene as well:
+
+   ```
+   {{</* diagram name="api-scoping" width="70" */>}}
+   ```
+
+   A missing or misspelled scene name fails the build instead of rendering
+   nothing.
+1. Add the scene to `SCENE_ROWS` in `tests/diagrams.spec.js` with every label it
+   must draw. That spec fails on a scene or a call site that has no row, so no
+   diagram ships untested.
+1. Render it and look at it in **both** themes before opening your PR. The
+   numeric tests pass on a mark that is invisible and on a label drawn twice
+   in the same place.
+1. Run the four checks CI runs, in this order:
+
+   ```
+   npm run export:diagrams -- --check
+   npm run check:pngs
+   npm run test:diagrams
+   npm run test:layout
+   ```
+
+   The first three are plain Node and finish in seconds; CI runs them before
+   it installs a browser. `test:layout` needs Chromium and runs the full
+   Playwright suite, which takes several minutes. A committed SVG that no
+   longer matches a fresh render fails the first, and a committed PNG that no
+   longer matches its scene fails the second, so a scene edited without
+   re-running `npm run export:diagrams` and `npm run export:pngs` does not
+   get through. `npm run check:pngs` only compares hashes, so it needs no
+   browser even though regenerating the PNGs does.
+
+Pages that have not been converted still use the template deck process above.
+The two sit side by side; there is no need to convert a diagram just because
+you are editing the page it sits on.
 
 ## Contributing a new docs page
 
@@ -321,6 +399,37 @@ You can customize the colors using the Bootstrap colors:
 {{% button text="My Button" link="https://example.com" color="danger" %}}
 {{% button text="My Button" link="https://example.com" color="warning" %}}
 {{% button text="My Button" link="https://example.com" color="info" %}}
+
+### Dapr University track cards
+
+To point readers to a free, hands-on [Dapr University](https://www.diagrid.io/university?utm_source=dapr-docs&utm_medium=referral&utm_campaign=dapr-university&utm_content=contributing-docs) track about the topic of the page, use the `dapr-university-track` shortcode. It renders a card with a short introduction, the track title and description, and a button to the track page.
+
+```
+{{</* dapr-university-track track="dapr-pubsub" position="middle" */>}}
+```
+
+- `track` (required): the track to promote. Use one of the keys in `daprdocs/data/dapr_university.yaml`, for example `dapr-pubsub`, `dapr-secrets` or `dapr-bindings`.
+- `position` (optional): where the card sits on the page: `intro` (after the introduction), `middle` or `end`. The default is `end`. The card looks the same in every position. The value goes into the link's `utm_content`, so we can see which placements people click.
+
+The build fails if `track` isn't in the data file or `position` isn't one of the three values.
+
+Put the shortcode on its own line, with an empty line before and after it, and not inside a list. Use at most one card per page.
+
+To add a track, add an entry to `daprdocs/data/dapr_university.yaml` with a `topic`, `title`, `description` and `url`. The `topic` is the building block name as the docs use it, in lowercase, because the card says "Learn {topic} hands-on."
+
+### Dapr Support Pro CTA
+
+To point readers who run Dapr in production to [Dapr Support Pro](https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=contributing-docs), use the `dapr-support-pro` shortcode. It renders a card with a short message and a button to the Dapr Support Pro page.
+
+```
+{{</* dapr-support-pro variant="main" */>}}
+```
+
+- `variant` (optional): `main` (the default) for the end of a page, or `short` for a task or troubleshooting page where readers get stuck. The build fails on any other value.
+
+The button link carries UTM parameters, and `utm_content` is the page's file name, so each page is reported separately. The copy and the link live in `daprdocs/data/dapr_support_pro.yaml`.
+
+Use it only on operations, upgrade, troubleshooting and workflow pages, not on getting started pages or reference pages, and at most once per page. Put it on its own line, with an empty line before and after it. On a page with the card, the announcement banner leaves out its Dapr Support Pro item, so readers see the offer once.
 
 ### References
 
