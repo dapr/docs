@@ -8,6 +8,8 @@ description: "Common issues and problems faced when running Dapr applications"
 
 This guide covers common issues you may encounter while installing and running Dapr.
 
+{{< dapr-support-pro variant="short" >}}
+
 ## Dapr can't connect to Docker when installing the Dapr CLI
 
 When installing and initializing the Dapr CLI, if you see the following error message after running `dapr init`:
