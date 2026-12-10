@@ -97,9 +97,9 @@ PUT curl http://localhost:3500/v1.0-alpha1/crypto/<crypto-store-name>/decrypt
 Additional decryption parameters are configured by setting headers with the appropriate values. The following table
 details the required and optional headers to set with every decryption request.
 
-| Header Key    | Description                                              | Required |
-|---------------|----------------------------------------------------------|----------|
-| dapr-key-name | The name of the key to use for the decryption operation. | Yes      |
+| Header Key    | Description | Required |
+|---------------|-------------|----------|
+| dapr-key-name | The name of the key to use for the decryption operation. If omitted, Dapr uses the key name stored in the encrypted document's header. If set, it **overrides** the stored key name. Set it only when the document was encrypted with `dapr-omit-decryption-key-name`, or when you need to override the stored name. Always sending your current key name prevents decrypting data encrypted with an earlier key; see [Rotate keys]({{% ref "howto-cryptography.md#rotate-keys" %}}). | No |
 
 ### HTTP Response
 
@@ -117,8 +117,7 @@ returns an array of bytes representing the decrypted payload.
 ### Examples
 ```bash
 curl http://localhost:3500/v1.0-alpha1/crypto/myAzureKeyVault/decrypt \
-    -X PUT
-    -H "dapr-key-name: myCryptoKey"\
+    -X PUT \
     -H "Content-Type: application/octet-stream" \
     --data-binary "gAAAAABhZfZ0Ywz4dQX8y9J0Zl5v7w6Z7xq4jV3cW9o2l4pQ0YD1LdR0Zk7zIYi4n2Ll7t6f0Z4X7r8x9o6a8GyL0X1m9Q0Z0A=="
 ```
