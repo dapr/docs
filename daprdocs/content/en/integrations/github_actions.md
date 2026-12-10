@@ -31,7 +31,7 @@ For example, for an application using the [Dapr extention for Azure Kubernetes S
 - name: Install Dapr
   uses: dapr/setup-dapr@v1
   with:
-    version: '{{% dapr-latest-version long="true" %}}'
+    version: '{{% dapr-latest-version cli="true" %}}'
 
 - name: Initialize Dapr
   shell: bash
