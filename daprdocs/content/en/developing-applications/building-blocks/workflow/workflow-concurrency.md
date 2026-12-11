@@ -77,10 +77,15 @@ spec:
 | `workflowConcurrencyLimits` | array | Per-workflow-name concurrency limits. |
 | `activityConcurrencyLimits[].name` | string | Activity name to limit. |
 | `activityConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this activity. |
+| `activityConcurrencyLimits[].dispatchMode` | string | Optional. `hashed` or `pull`, overrides `activityDispatchMode` for this activity. See [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}). |
 | `workflowConcurrencyLimits[].name` | string | Workflow name to limit. |
-| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. |
+| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. A workflow's timer reminders and the terminate it cascades to its children count toward the limit of its name, the same as its other turns. |
 
 A trigger must satisfy **all** applicable limits. For example, if `globalMaxConcurrentActivityInvocations` is 200 and `SendEmail` has a per-name limit of 5, then at most 5 `SendEmail` activities can run, and all activities combined cannot exceed 200.
+
+### Priority
+
+A limit decides how many activities run at once, not which ones. By default, work waiting for a slot goes in arrival order. To put important work first, and to share the remaining slots between workflow and activity names in a fixed proportion, see [Workflow Priority and Fairness]({{% ref workflow-priority.md %}}).
 
 ## Per-sidecar limits
 
@@ -101,6 +106,8 @@ spec:
 |----------|------|-------------|
 | `maxConcurrentWorkflowInvocations` | int32 | Max concurrent workflow executions per sidecar. Default: unlimited. |
 | `maxConcurrentActivityInvocations` | int32 | Max concurrent activity executions per sidecar. Default: unlimited. |
+
+Under [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}) `maxConcurrentActivityInvocations` is also the number of activity slots each sidecar offers to the Scheduler, and it is required. Workflow turns waiting for `maxConcurrentWorkflowInvocations` are ordered by [priority]({{% ref workflow-priority.md %}}) on the sidecar that owns the workflow.
 
 These limits do not distinguish between different workflow or activity names. They apply to all workflows and activities running in the sidecar.
 
