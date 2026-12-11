@@ -428,7 +428,7 @@ spec:
     default: /orders
   pubsubname: order-pub-sub
   metadata:
-    maxPriority: 3
+    maxPriority: "3"
 ```
 
 ### Programmatic priority queue example
