@@ -101,7 +101,7 @@ It is paramount that there is coordination between the teams owning the differen
 
 ## Priority across apps
 
-A workflow's [priority level and fairness weight]({{% ref workflow-priority.md %}}) travel with every activity and child workflow it calls on another app. The target app's own Configuration entry for that name wins, what the caller sent comes next, and the target's `default` applies only when the caller sent nothing. See [Priority across applications]({{% ref "workflow-priority.md#priority-across-applications" %}}) for the full order.
+The [priority level and fairness weight]({{% ref workflow-priority.md %}}) a workflow got from its Configuration entries or from code travel with the activities and child workflows it calls on another app. Its `default` does not. The target app's own Configuration entry for that name wins, what the caller sent comes next, and the target's `default` applies to the rest. A child workflow gets only a level from its caller, never a weight. A detached workflow gets only the level on the call, if any. See [Priority across applications]({{% ref "workflow-priority.md#priority-across-applications" %}}) for the full order.
 
 ## Durable Activity Results
 
