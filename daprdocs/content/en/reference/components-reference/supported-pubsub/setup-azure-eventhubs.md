@@ -177,7 +177,7 @@ spec:
     default: /checkout
   pubsubname: order-pub-sub
   metadata:
-    checkPointFrequencyPerPartition: 1
+    checkPointFrequencyPerPartition: "1"
 scopes:
 - orderprocessing
 - checkout

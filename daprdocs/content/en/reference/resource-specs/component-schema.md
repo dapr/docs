@@ -19,8 +19,8 @@ The exception to this rule is in self-hosted mode, where daprd ingests component
 ```yaml
 apiVersion: dapr.io/v1alpha1
 kind: Component
-auth: 
- secretstore: <REPLACE-WITH-SECRET-STORE-NAME>
+auth:
+  secretStore: <REPLACE-WITH-SECRET-STORE-NAME>
 metadata:
   name: <REPLACE-WITH-COMPONENT-NAME>
   namespace: <REPLACE-WITH-COMPONENT-NAMESPACE>
