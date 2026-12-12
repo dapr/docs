@@ -244,6 +244,10 @@ External events have a _name_ and a _payload_ and are delivered to a single work
 
 Workflows can also wait for multiple external event signals of the same name, in which case they are dispatched to the corresponding workflow tasks in a first-in, first-out (FIFO) manner. If a workflow receives an external event signal but has not yet created a "wait for external event" task, the event will be saved into the workflow's history and consumed immediately after the workflow requests the event.
 
+{{% alert title="Note" color="primary" %}}
+A request to raise an external event may fail with an actor-type-not-registered error while no workflow worker is connected, such as during an application restart. Workflow actor types are registered only while a worker is connected; this error does not mean the workflow instance lost its durable state. Callers that send events during recovery should retry the failed request after a worker reconnects.
+{{% /alert %}}
+
 Learn more about [external system interaction.]({{% ref "workflow-patterns.md#external-system-interaction" %}})
 
 ## Workflow history propagation
