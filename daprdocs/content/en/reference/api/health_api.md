@@ -45,7 +45,7 @@ curl -i http://localhost:3500/v1.0/healthz
 
 ### Wait for specific health check against `/outbound` path
 
-Wait for all components to be initialized, the Dapr HTTP port to be available, however the app channel is not yet established. This endpoint enables your application to perform calls on the Dapr sidecar APIs before the app channel is initalized, for example reading secrets with the secrets API. For example used in the Dapr SDKs `waitForSidecar` method (for example .NET and Java SDKs) to check sidecar is initialized correctly ready for any calls.
+Wait for all components to be initialized, the Dapr HTTP port to be available, however the app channel is not yet established. This endpoint enables your application to perform calls on the Dapr sidecar APIs before the app channel is initialized, for example reading secrets with the secrets API. For example used in the Dapr SDKs `waitForSidecar` method (for example .NET and Java SDKs) to check sidecar is initialized correctly ready for any calls.
 
 For example, the [Java SDK]({{% ref "java-client.md#wait-for-sidecar" %}}) and [the .NET SDK]({{% ref "dotnet-client.md#wait-for-sidecar" %}}) uses this endpoint for initialization. 
 

@@ -102,7 +102,7 @@ Authenticating with Microsoft Entra ID is supported with Azure SQL only. All aut
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| `tableName`          | N        | The name of the table to use. Alpha-numeric with underscores. Defaults to `"state"` | `"table_name"`
+| `tableName`          | N        | The name of the table to use. Alphanumeric with underscores. Defaults to `"state"` | `"table_name"`
 | `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Defaults to `dapr_metadata`. | `"dapr_metadata"`
 | `keyType`            | N        | The type of key used. Supported values: `"string"` (default), `"uuid"`, `"integer"`.| `"string"`
 | `keyLength`          | N        | The max length of key. Ignored if "keyType" is not `string`. Defaults to `"200"` | `"200"`

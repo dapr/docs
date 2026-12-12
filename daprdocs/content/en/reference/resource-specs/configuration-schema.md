@@ -101,7 +101,7 @@ spec:
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| accessControl      | N        | Applied to Dapr sidecar for the called application. Enables the configuration of policies that restrict what operations calling applications can perform (via service invocation) on the called appliaction.  | [Learn more about the `accessControl` configuration.]({{% ref invoke-allowlist.md %}}) |
+| accessControl      | N        | Applied to Dapr sidecar for the called application. Enables the configuration of policies that restrict what operations calling applications can perform (via service invocation) on the called application.  | [Learn more about the `accessControl` configuration.]({{% ref invoke-allowlist.md %}}) |
 | api                | N        | Used to enable only the Dapr sidecar APIs used by the application.  | [Learn more about the `api` configuration.]({{% ref api-allowlist.md %}}) |
 | httpPipeline       | N        | Configure API middleware pipelines | [Middleware pipeline configuration overview]({{% ref "configuration-overview.md#middleware" %}})<br>[Learn more about the `httpPipeline` configuration.]({{% ref "middleware.md#configure-api-middleware-pipelines" %}}) |
 | appHttpPipeline    | N        | Configure application middleware pipelines | [Middleware pipeline configuration overview]({{% ref "configuration-overview.md#middleware" %}})<br>[Learn more about the `appHttpPipeline` configuration.]({{% ref "middleware.md#configure-app-middleware-pipelines" %}}) |
