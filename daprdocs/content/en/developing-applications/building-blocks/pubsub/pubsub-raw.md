@@ -115,7 +115,7 @@ public class PublishController {
     public void sendRawMessage() {
 
         Map<String, String> metadata = new HashMap<>();
-        metatada.put("content-type", "application/json");
+        metadata.put("content-type", "application/json");
         metadata.put("rawPayload", "true");
 
         Message message = new Message(UUID.random().toString(), "Hello from Dapr");
