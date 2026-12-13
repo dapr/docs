@@ -28,11 +28,15 @@ These changes are meant to be temporary, and Dapr resumes normal operations once
 
 {{< diagram name="app-health" width="85" >}}
 
+## Applications with multiple replicas
+
+Each Dapr sidecar checks only the application instance it is paired with. If one replica fails its app health checks, only that replica's sidecar pauses its pub/sub subscriptions and input bindings and rejects service invocation requests to its local app. Healthy replicas continue processing their own traffic. Each sidecar resumes delivering work after its own app recovers.
+
+An unhealthy app can still be discoverable for service invocation. A service invocation can still reach its sidecar and fail, even if another replica is healthy. Dapr does not pause the whole application based on how many replicas are unhealthy.
+
 ## App health checks vs platform-level health checks
 
-App health checks in Dapr are meant to be complementary to, and not replace, any platform-level health checks, like [liveness probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) when running on Kubernetes.
-
-Platform-level health checks (or liveness probes) generally ensure that the application is running, and cause the platform to restart the application in case of failures.  
+Dapr app health checks complement platform-level health checks. On Kubernetes, [readiness probes and liveness probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) serve different purposes: readiness controls whether a pod receives Service traffic, while liveness can trigger a container restart.
 
 Unlike platform-level health checks, Dapr's app health checks focus on pausing work to an application that is currently unable to accept it, but is expected to be able to resume accepting work *eventually*. Goals include:
 
@@ -42,7 +46,7 @@ Unlike platform-level health checks, Dapr's app health checks focus on pausing w
 In this regard, Dapr's app health checks are "softer", waiting for an application to be able to process work, rather than terminating the running process in a "hard" way.
 
 {{% alert title="Note" color="primary" %}}
-For Kubernetes, a failing app health check won't remove a pod from service discovery: this remains the responsibility of the Kubernetes liveness probe, _not_ Dapr.
+On Kubernetes, a failed Dapr app health check does not by itself mark a pod as not ready. Configure a readiness probe on your app container if Kubernetes should stop routing Service traffic to the pod when the app is not ready.
 {{% /alert %}}
 
 ## Configuring app health checks
