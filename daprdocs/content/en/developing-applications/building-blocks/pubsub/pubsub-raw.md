@@ -175,7 +175,7 @@ Some SDK helpers for HTTP also decode `data_base64` for you. For example, the .N
 
 When you subscribe programmatically, add the `rawPayload` metadata entry to the subscription. If you use the `[Topic]` attribute of the .NET SDK, set its `enableRawPayload` parameter to `true` instead. The SDK then sends the `rawPayload` entry to Dapr.
 
-The following examples use HTTP, so each handler decodes the `data_base64` field.
+The following examples use HTTP. The .NET, Python, and Java handlers decode the `data_base64` field.
 
 {{< tabpane text=true >}}
 
@@ -290,7 +290,7 @@ $app->start();
 @RestController
 public class MessageConsumerController {
 
-    @PostMapping
+    @PostMapping("/messages")
     @ResponseStatus(HttpStatus.OK)
     @Topic(pubsubName = "pubsub", name = "messages", metadata = "{\"rawPayload\":\"true\", \"content-type\": \"application/json\"}")
     public void consume(@RequestBody CloudEvent<?> cloudEvent) {
@@ -300,7 +300,7 @@ public class MessageConsumerController {
         System.out.println("Message received: " + message);
     }
 
-    @PostMapping
+    @PostMapping("/another-topic")
     @ResponseStatus(HttpStatus.OK)
     @Topic(pubsubName = "pubsub", name = "another-topic", metadata = """
             {"rawPayload": "true", "content-type": "application/json"}
