@@ -135,21 +135,54 @@ public class PublishController {
 
 ## Subscribing to raw messages
 
-Dapr apps can subscribe to raw messages from pub/sub topics, even if they weren’t published as CloudEvents. However, the subscribing Dapr process still wraps these raw messages in a CloudEvent before delivering them to the subscribing application.
+Dapr apps can subscribe to raw messages from pub/sub topics, even if they weren’t published as CloudEvents. Add the `rawPayload` metadata entry to the subscription to tell Dapr that the messages on the topic are not CloudEvents.
+
+The `rawPayload` entry does not remove the CloudEvent envelope. Dapr still wraps each raw message in a CloudEvent before it delivers the message to your app.
 
 {{< diagram name="pubsub-subscribe-raw" width="65" >}}
 
+### What your app receives
+
+For a raw message `{"status":"completed"}`, Dapr delivers a CloudEvent like this one:
+
+```json
+{
+  "specversion": "1.0",
+  "id": "4c9c1f21-1c3e-4f7a-9d6b-2f3b5d6e7a8b",
+  "source": "Dapr",
+  "type": "com.dapr.event.sent",
+  "topic": "deathStarStatus",
+  "pubsubname": "pubsub",
+  "datacontenttype": "application/octet-stream",
+  "data_base64": "eyJzdGF0dXMiOiJjb21wbGV0ZWQifQ=="
+}
+```
+
+- The original message is in the `data_base64` field, base64 encoded.
+- Dapr does not know the content type of a raw message, so `datacontenttype` is always `application/octet-stream`.
+- Dapr generates the `id`. If the broker delivers the same message again, your app receives a new `id`.
+
+How your app gets the original message depends on how it receives events:
+
+| Your app receives events through | What your app gets |
+| -------------------------------- | ------------------ |
+| HTTP | The CloudEvent JSON in the request body, with `Content-Type: application/cloudevents+json`. Decode `data_base64` to get the original message. |
+| gRPC, or a [streaming subscription]({{% ref "subscription-methods#streaming-subscriptions" %}}) | Dapr decodes `data_base64` for you. The `data` field of the event holds the original message bytes, and `data_content_type` is `application/octet-stream`. |
+
+Some SDK helpers for HTTP also decode `data_base64` for you. For example, the .NET `UseCloudEvents()` middleware replaces the request body with the decoded message, and the Go SDK HTTP service puts the decoded message in `RawData`.
+
 ### Programmatically subscribe to raw events
 
-When subscribing programmatically, add the additional metadata entry for `rawPayload` to allow the subscriber to receive a message that is not wrapped by a CloudEvent. For .NET, this metadata entry is called `isRawPayload`. 
+When you subscribe programmatically, add the `rawPayload` metadata entry to the subscription. If you use the `[Topic]` attribute of the .NET SDK, set its `enableRawPayload` parameter to `true` instead. The SDK then sends the `rawPayload` entry to Dapr.
 
-When using raw payloads the message is always base64 encoded with content type `application/octet-stream`.
+The following examples use HTTP, so each handler decodes the `data_base64` field.
 
 {{< tabpane text=true >}}
 
 {{% tab ".NET" %}}
 
 ```csharp
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -177,10 +210,12 @@ app.MapGet("/dapr/subscribe", () =>
 
 app.MapPost("/messages", async (HttpContext context) =>
 {
-    using var reader = new StreamReader(context.Request.Body);
-    var json = await reader.ReadToEndAsync();
+    // Dapr wraps the raw message in a CloudEvent. The message is in data_base64.
+    using var cloudEvent = await JsonDocument.ParseAsync(context.Request.Body);
+    var dataBase64 = cloudEvent.RootElement.GetProperty("data_base64").GetString();
+    var message = Encoding.UTF8.GetString(Convert.FromBase64String(dataBase64!));
 
-    Console.WriteLine($"Raw message received: {json}");
+    Console.WriteLine($"Raw message received: {message}");
 
     return Results.Ok();
 });
@@ -193,6 +228,7 @@ app.Run();
 {{% tab "Python" %}}
 
 ```python
+import base64
 import flask
 from flask import request, jsonify
 from flask_cors import CORS
@@ -214,7 +250,9 @@ def subscribe():
 
 @app.route('/dsstatus', methods=['POST'])
 def ds_subscriber():
-    print(request.json, flush=True)
+    # Dapr wraps the raw message in a CloudEvent. The message is in data_base64.
+    message = base64.b64decode(request.json['data_base64'])
+    print(message.decode('utf-8'), flush=True)
     return json.dumps({'success':True}), 200, {'ContentType':'application/json'}
 
 app.run()
@@ -255,7 +293,10 @@ public class MessageConsumerController {
     @PostMapping
     @ResponseStatus(HttpStatus.OK)
     @Topic(pubsubName = "pubsub", name = "messages", metadata = "{\"rawPayload\":\"true\", \"content-type\": \"application/json\"}")
-    public void consume(@RequestBody Message message) {
+    public void consume(@RequestBody CloudEvent<?> cloudEvent) {
+        // Dapr wraps the raw message in a CloudEvent.
+        // getBinaryData() returns the decoded data_base64 field.
+        String message = new String(cloudEvent.getBinaryData(), StandardCharsets.UTF_8);
         System.out.println("Message received: " + message);
     }
 
@@ -264,7 +305,8 @@ public class MessageConsumerController {
     @Topic(pubsubName = "pubsub", name = "another-topic", metadata = """
             {"rawPayload": "true", "content-type": "application/json"}
             """) // Using Java 15 text block
-    public void consumeAnother(@RequestBody Message message) {
+    public void consumeAnother(@RequestBody CloudEvent<?> cloudEvent) {
+        String message = new String(cloudEvent.getBinaryData(), StandardCharsets.UTF_8);
         System.out.println("Message received: " + message);
     }
 }
@@ -289,7 +331,7 @@ spec:
     default: /dsstatus
   pubsubname: pubsub
   metadata:
-    isRawPayload: "true"
+    rawPayload: "true"
 scopes:
 - app1
 - app2
