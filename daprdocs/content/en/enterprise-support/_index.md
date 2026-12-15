@@ -10,9 +10,9 @@ For organizations running Dapr in production that need enterprise-grade support,
 
 ## Dapr open source support
 
-Diagrid provides [Dapr Support](https://www.diagrid.io/dapr-support) for open source Dapr, on any cloud, in two plans. Dapr Support Pro offers cost-efficient support for teams in development for $99/month, with unlimited email tickets and US and EU business-hours coverage. Enterprise Dapr Support offers 24x7 support for mission-critical production, with a one-hour response time for critical issues and custom pricing for your deployment.
+Diagrid provides [Dapr Support](https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=enterprise-support) for open source Dapr, on any cloud, in two plans. Dapr Support Pro offers cost-efficient support for teams in development for $99/month, with unlimited email tickets and US and EU business-hours coverage. Enterprise Dapr Support offers 24x7 support for mission-critical production, with a one-hour response time for critical issues and custom pricing for your deployment.
 
-{{< button text="Learn more about Dapr Support" link="https://www.diagrid.io/dapr-support" >}}
+{{< button text="Learn more about Dapr Support" link="https://www.diagrid.io/dapr-support?utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo&utm_content=enterprise-support" >}}
 
 ## Diagrid
 

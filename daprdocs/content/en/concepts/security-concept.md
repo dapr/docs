@@ -84,11 +84,13 @@ Starting with Dapr **1.18**, Sentry generates workload identity keys using **Ed2
 | Injector / Operator webhook serving certs | ECDSA P-256 | **RSA** (intentional — see below) |
 | JWT / OIDC signing | RSA-2048 | RSA-2048 (unchanged) |
 
+The root and issuer rows describe the CA that Sentry generates itself. A root created with `dapr mtls renew-certificate` is different: the CLI generates its root key as ECDSA P-256, whatever algorithm Sentry uses. See [Root and issuer certificate upgrade using CLI]({{% ref "mtls.md#root-and-issuer-certificate-upgrade-using-cli-recommended" %}}).
+
 **Why Ed25519?** Ed25519 keys are smaller than P-256 (32-byte private key; 32-byte public key vs. 65 bytes uncompressed for P-256), signatures are 64 bytes (vs. ~72 bytes for P-256 DER), signing and verification are faster, and the curve design eliminates several known side-channel attack surfaces.
 
 **What stays RSA?** The Dapr injector and operator use RSA keys for their webhook serving certificates. Some managed Kubernetes distributions (including certain versions of GKE, EKS, and AKS) reject Ed25519 TLS certificates on admission webhook endpoints. RSA is retained there to ensure the sidecar injector and CRD conversion webhook remain reachable on all target environments. See [dapr/dapr#9873](https://github.com/dapr/dapr/pull/9873) for details.
 
-**JWT signing** remains RSA-2048 for compatibility with cloud provider OIDC implementations, which have broad RSA support but inconsistent Ed25519 support.
+**JWT signing** remains RSA-2048 for compatibility with cloud provider OIDC implementations, which have broad RSA support but inconsistent Ed25519 support. If you provide your own JWT signing key, `--jwt-signing-algorithm` (Helm value `dapr_sentry.jwt.signingAlgorithm`) can be `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384` or `ES512`, so the key must be RSA or ECDSA. `EdDSA` is not supported: daprd parses its JWT-SVIDs with the SPIFFE library, which does not accept EdDSA tokens, so no sidecar can get an identity from a Sentry that signs with EdDSA. Depending on the version, Sentry either exits at startup with `unsupported signature algorithm: EdDSA` or starts and leaves every sidecar without an identity.
 
 **Mixed-version rolling upgrades** are fully supported. Sentry signs workload CSRs from any algorithm client — the signature algorithm on the issued cert is determined by Sentry's issuer key, not the CSR. A 1.17.x sidecar submitting an ECDSA CSR receives an Ed25519-signed workload cert from a 1.18 Sentry during a rolling upgrade.
 
@@ -297,7 +299,7 @@ By default Dapr doesn't transform the state data from applications. This means:
 
 Dapr components can use a configured authentication method to authenticate with the underlying state store. Many state store implementations use official client libraries that generally use secured communication channels with the servers.
 
-However, application state often needs to get encrypted at rest to provide stronger security in enterprise workloads or regulated environments. Dapr provides automatic client-side state encryption based on AES256. Read [How-To: Encrypt application state]({{% ref howto-encrypt-state %}}) for more details.
+However, application state often needs to get encrypted at rest to provide stronger security in enterprise workloads or regulated environments. Dapr provides automatic client-side state encryption based on AES in Galois/Counter Mode (AES-GCM), supporting 128, 192, and 256-bit keys (256-bit keys are recommended). Read [How-To: Encrypt application state]({{% ref howto-encrypt-state %}}) for more details.
 
 ## Dapr Runtime state
 

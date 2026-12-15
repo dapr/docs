@@ -4,7 +4,10 @@
   Config lives in hugo.yaml under params.announcements.
   Items are filtered by their optional start/end date window at build time.
   Emits NOTHING when disabled or when no items are active.
+  An item with `support_pro: true` is left out on a page that uses the
+  dapr-support-pro shortcode, so the page shows the Support Pro offer once.
 */}}
+{{ $hasSupportPro := and .File (strings.Contains .RawContent "{{< dapr-support-pro") }}
 {{ with .Site.Params.announcements }}
   {{ if .enabled }}
     {{ $now := now }}
@@ -14,6 +17,7 @@
       {{ with .start }}{{ if $now.Before (time.AsTime .) }}{{ $show = false }}{{ end }}{{ end }}
       {{/* end is exclusive at midnight of the given day */}}
       {{ with .end }}{{ if $now.After (time.AsTime .) }}{{ $show = false }}{{ end }}{{ end }}
+      {{ if and .support_pro $hasSupportPro }}{{ $show = false }}{{ end }}
       {{ if $show }}{{ $active = $active | append . }}{{ end }}
     {{ end }}
     {{ if gt (len $active) 0 }}

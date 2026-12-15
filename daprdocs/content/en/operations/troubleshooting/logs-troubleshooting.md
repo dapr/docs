@@ -8,6 +8,8 @@ description: "Understand how logging works in Dapr and how to configure and view
 
 This section will assist you in understanding how logging works in Dapr, configuring and viewing logs.
 
+{{< dapr-support-pro variant="short" >}}
+
 ## Overview
 
 Logs have different, configurable verbosity levels.
