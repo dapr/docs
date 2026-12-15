@@ -1,0 +1,19 @@
+{{- /*
+  Dapr Support Pro CTA. Called by the dapr-support-pro shortcode with a dict:
+  variant (main or short) and page. The link is url?query&utm_content=<page
+  file name>; query is used as given so the campaign keeps its encoding.
+*/ -}}
+{{- $data := site.Data.dapr_support_pro -}}
+{{- $copy := index $data .variant -}}
+{{- $slug := "" -}}
+{{- with .page.File }}{{ $slug = lower .ContentBaseName }}{{ end -}}
+{{- $href := printf "%s?%s&utm_content=%s" $data.url $data.query (urlquery $slug) -}}
+<div class="d-promo-card d-support-pro" data-variant="{{ .variant }}">
+  <img class="d-promo-card-icon" src="{{ "images/homepage/dark-blue-dapr.svg" | relURL }}" alt="" width="40" height="40">
+  <div class="d-promo-card-body">
+    <div class="d-promo-card-eyebrow">Dapr Support Pro</div>
+    <p class="d-promo-card-lead">{{ $copy.text }}</p>
+    <a class="btn btn-primary d-promo-card-btn" href="{{ $href | safeURL }}">{{ $copy.link_text }}</a>
+  </div>
+</div>
+{{- /**/ -}}
