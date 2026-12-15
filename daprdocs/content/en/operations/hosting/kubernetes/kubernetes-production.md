@@ -468,6 +468,8 @@ Watch this video for a deep dive into the best practices for running Dapr in pro
 
 {{< youtube id=_U9wJqq-H1g >}}
 
+{{< dapr-support-pro variant="main" >}}
+
 ## Related links
 
 - [Deploy Dapr on Kubernetes]({{% ref kubernetes-deploy.md %}})

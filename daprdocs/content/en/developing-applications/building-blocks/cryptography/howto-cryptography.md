@@ -195,6 +195,15 @@ if err != nil {
 
 ## Decrypt
 
+When Dapr encrypts data, it records the name of the key it used in the header of the encrypted document. On decrypt, Dapr reads that name and uses the matching key, so in most cases you only need to pass the component name.
+
+Pass a key name on decrypt only when:
+
+- The document was encrypted with `omitDecryptionKeyName` set, so it has no key name in its header.
+- You need to override the key name stored in the document.
+
+A key name passed on decrypt **overrides** the one stored in the document. If your app always passes its current key name, it can't decrypt data encrypted with an earlier key, which makes [rotating keys](#rotate-keys) harder.
+
 {{< tabpane text=true >}}
 
 {{% tab "Python" %}}
@@ -215,8 +224,7 @@ def encrypt_decrypt_string(dapr: DaprClient):
         options=DecryptOptions(
             # Name of the cryptography component (required)
             component_name=CRYPTO_COMPONENT_NAME,
-            # Key stored in the cryptography component (required)
-            key_name=RSA_KEY_NAME,
+            # key_name is optional: Dapr uses the key name stored in the encrypted document
         ),
     )
 
@@ -279,6 +287,10 @@ public async Task<string> DecryptBytesAsync(byte[] encryptedBytes)
 }
 ```
 
+{{% alert title="Note" color="primary" %}}
+The .NET SDK currently requires a `keyName` on decrypt, and that name overrides the key name stored in the encrypted document. Pass the name of the key the data was encrypted with, not your app's current encryption key, or decrypting older data fails after you [rotate keys](#rotate-keys).
+{{% /alert %}}
+
 {{% /tab %}}
 
 {{% tab "Go" %}}
@@ -299,6 +311,18 @@ out, err := sdkClient.Decrypt(context.Background(), rf, dapr.EncryptOptions{
 {{% /tab %}}
 
 {{< /tabpane >}}
+
+## Rotate keys
+
+Because each encrypted document records the name of the key that encrypted it, you can rotate keys without breaking existing data:
+
+1. Add the new key to the cryptography component alongside the existing key, using a different key name.
+2. Make sure apps don't pass a key name on decrypt, so each document is decrypted with the key named in its header.
+3. Change your apps' encryption key name to the new key. New data uses the new key, and existing data still decrypts with the old one.
+4. Re-encrypt existing data with the new key: decrypt it, then encrypt it again.
+5. Remove the old key from the component once no data encrypted with it remains, including in backups you might need to restore.
+
+The key name and key wrap algorithm are stored in plain text in the encrypted document's header, so you can find data that still uses the old key without decrypting it.
 
 ## Next steps
 [Cryptography component specs]({{% ref supported-cryptography %}})

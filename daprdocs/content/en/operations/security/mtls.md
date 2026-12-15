@@ -202,6 +202,8 @@ The CLI commands below can be used to renew root and issuer certificates in your
 
 #### Generate brand new certificates
 
+Without `--private-key`, the CLI generates the new root key as ECDSA P-256 (`ECDSAWithSHA256`), whatever algorithm Sentry uses for a CA it generates itself. The new issuer key is generated the same way Sentry generates its own issuer key. With `--private-key`, the file must hold an ECDSA private key in SEC 1 PEM format (`-----BEGIN EC PRIVATE KEY-----`), such as a `root.key` created with the `openssl ecparam` command above.
+
 1. The command below generates brand new root and issuer certificates, signed by a newly generated private root key.
 
 > **Note: The `Dapr sentry service` followed by rest of the control plane services must be restarted for them to be able to read the new certificates. This can be done by supplying `--restart` flag to the command.**

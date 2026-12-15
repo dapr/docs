@@ -35,3 +35,5 @@ description: "Follow these steps to upgrade Dapr in self-hosted mode and ensure 
    CLI version: {{% dapr-latest-version cli="true" %}}
    Runtime version: {{% dapr-latest-version long="true" %}}
    ```
+
+{{< dapr-support-pro variant="short" >}}

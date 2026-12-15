@@ -1,0 +1,12 @@
+# Dapr Support Pro CTA, placed with the `dapr-support-pro` shortcode.
+# `query` is the UTM string marketing gave, already encoded: the partial
+# appends it as is (never through querify, which would turn %20 into +),
+# then `&utm_content=<page file name>`.
+url: "https://www.diagrid.io/dapr-support"
+query: "utm_source=dapr-docs&utm_medium=referral&utm_campaign=56790865-26Q3%20Dapr%20Support%20Pro%20%2499%2Fmo"
+main:
+  text: "Need help running Dapr in production? Dapr Support Pro gives you direct help from the developers who build and maintain Dapr. We launched it because so many teams asked for it. It's $99 a month, and you can sign up in one click."
+  link_text: "Try Dapr Support Pro →"
+short:
+  text: "Stuck on something in this guide? Get help from the Dapr maintainers with Dapr Support Pro. It's $99/month, and you sign up in one click."
+  link_text: "Try it →"
