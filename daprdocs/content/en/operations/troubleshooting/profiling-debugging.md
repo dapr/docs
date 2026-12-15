@@ -11,6 +11,8 @@ CPU/Memory spikes are not uncommon in most cases.
 
 Dapr allows users to start an on-demand profiling session using `pprof` through its profiling server endpoint and start an instrumentation session to discover problems and issues such as concurrency, performance, cpu and memory usage.
 
+{{< dapr-support-pro variant="short" >}}
+
 ## Enable profiling
 
 Dapr allows you to enable profiling in both Kubernetes and stand-alone modes.
