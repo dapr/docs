@@ -127,10 +127,10 @@ A full sample can be found [here](https://github.com/dapr/python-sdk/tree/v1.0.0
 
 ## Asyncio
 
-`dapr.ext.grpc.aio` provides the same `App` backed by a `grpc.aio` server, so handlers can be `async def` and are awaited on the event loop. It exposes the same names as `dapr.ext.grpc` and the decorators take the same arguments; the import changes, and `run()` and `stop()` become coroutines.
+`dapr.ext.grpc.aio` provides the same `App` backed by a `grpc.aio` server, so handlers can be `async def` and are awaited on the event loop. It exposes the same names as `dapr.ext.grpc` and the decorators take the same arguments; the import changes, `run()` and `stop()` become coroutines, and a `start()` coroutine is added.
 
 {{% alert title="Note" color="primary" %}}
-`dapr.ext.grpc.aio` is available from Dapr Python SDK 1.19, in the bundled package: `pip install "dapr[grpc]"`. It is not part of the legacy `dapr-ext-grpc` distribution.
+`dapr.ext.grpc.aio` is available from Dapr Python SDK 1.20.
 {{% /alert %}}
 
 ### Listen for service invocation requests
@@ -154,7 +154,7 @@ A full sample can be found [here](https://github.com/dapr/python-sdk/tree/main/e
 
 ### Subscribe to a topic
 
-Annotate the event parameter with `SubscriptionMessage` to receive that type. Handlers return a `TopicEventResponse` exactly as they do on the synchronous app.
+Annotate the event parameter with `SubscriptionMessage` to receive that type. Handlers that are not annotated get the same event type as on the synchronous app; see the deprecation note above. Handlers return a `TopicEventResponse` exactly as they do on the synchronous app.
 
 ```python
 import asyncio
@@ -191,7 +191,7 @@ asyncio.run(app.run(50051))
 
 ### Differences from the synchronous app
 
-- `run()` and `stop()` are coroutines. `stop(grace=None)` takes a grace period in seconds for in-flight requests.
+- `start()`, `run()` and `stop()` are coroutines, so await them, for example `await app.start(50051)`. `stop(grace=None)` takes a grace period in seconds for in-flight requests.
 - `start()` starts the server and returns once it is accepting requests, so the app can share an event loop with other work, for example an ASGI lifespan handler.
 - The gRPC server is created on the first `run()` or `start()`, because `grpc.aio` binds to the event loop that is running at that moment. Call `add_external_service()` before starting the app.
 - An app belongs to the event loop that started it. Stop it from that loop before the loop closes.
