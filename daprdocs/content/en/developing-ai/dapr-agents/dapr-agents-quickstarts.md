@@ -31,6 +31,8 @@ The [Dapr Agents Fundamentals quickstart](https://github.com/dapr/dapr-agents/tr
 | 6 | [`06_workflow_agents.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/06_workflow_agents.py) | Orchestrate multiple specialized agents as child workflows |
 | 7 | [`07_durable_agent_tracing.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/07_durable_agent_tracing.py) | Enable distributed tracing for agents and workflows with Zipkin |
 | 8 | [`08_durable_agent_hot_reload.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/08_durable_agent_hot_reload.py) | Hot-reload agent configuration at runtime via Dapr Configuration Store |
+| 9 | [`09_durable_agent_retry.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/09_durable_agent_retry.py) | Retry failed agent steps automatically with a `WorkflowRetryPolicy` and exponential backoff |
+
 
 See the [quickstarts README](https://github.com/dapr/dapr-agents/tree/main/quickstarts#readme) for full setup instructions including LLM configuration and prerequisites.
 
