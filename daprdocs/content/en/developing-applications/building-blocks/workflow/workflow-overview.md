@@ -3,17 +3,18 @@ type: docs
 title: Workflow overview
 linkTitle: Overview
 weight: 1000
-description: "Overview of Dapr Workflow"
+description: "Overview of Dapr Workflow, the durable execution engine in Dapr"
 ---
 
-Dapr workflow makes it easy for developers to write business logic and integrations in a reliable way.
-Since Dapr workflows are stateful, they support long-running and fault-tolerant applications, ideal for orchestrating microservices.
-Dapr workflow works seamlessly with other Dapr building blocks, such as service invocation, pub/sub, state management, and bindings.
+Dapr Workflow is a durable execution engine. You write workflow logic as ordinary code with a Dapr SDK.
+Dapr persists the result of each completed step and resumes the workflow from the last completed step after a crash, a restart, or a redeployment.
+Dapr workflows are stateful, so they support long-running and fault-tolerant applications.
+They also orchestrate other Dapr building blocks, such as service invocation, pub/sub, state management, and bindings.
 
 The durable, resilient Dapr Workflow capability:
 
 - Offers a built-in workflow runtime for driving Dapr Workflow execution.
-- Provides SDKs for authoring workflows in code, using any language.
+- Provides SDKs for authoring workflows in code. See the [supported SDKs](#supported-sdks).
 - Provides HTTP and gRPC APIs for managing workflows (start, query, pause/resume, raise event, terminate, purge).
 
 <img src="/images/workflow-overview/workflow-overview.png" width=800 alt="Diagram showing basics of Dapr Workflow">
@@ -69,6 +70,12 @@ Signing is a one-way commitment: once enabled for a workflow, it cannot be disab
 
 [Learn more about workflow history signing.]({{% ref "workflow-history-signing.md" %}})
 
+### Fast path
+
+The `WorkflowsFastPath` preview feature drives workflow turns and activity bodies on the host that already holds the work, and folds activity completions into the next turn's single state store commit, instead of creating a Scheduler reminder for every event. This removes the per-event Scheduler round trips and most state store commits from the workflow hot path. At-least-once execution is unchanged: a per-instance janitor reminder and automatic escalation back to durable reminders provide recovery.
+
+[Learn more about the workflow fast path.]({{% ref "workflow-fast-path.md" %}})
+
 ### Timers and reminders
 
 Same as Dapr actors, you can schedule reminder-like durable delays for any time range.
@@ -117,7 +124,7 @@ You can use the following SDKs to author a workflow.
 
 | Language stack | Package |
 | - | - |
-| Python | [dapr-ext-workflow](https://github.com/dapr/python-sdk/tree/master/ext/dapr-ext-workflow) |
+| Python | [dapr.ext.workflow](https://github.com/dapr/python-sdk/tree/main/dapr/ext/workflow), installed with `pip install "dapr[workflow]"` |
 | JavaScript | [DaprWorkflowClient](https://github.com/dapr/js-sdk/blob/main/src/workflow/client/DaprWorkflowClient.ts) |
 | .NET | [Dapr.Workflow](https://www.nuget.org/profiles/dapr.io) |
 | Java | [io.dapr.workflows](https://dapr.github.io/java-sdk/io/dapr/workflows/package-summary.html) |
@@ -132,7 +139,7 @@ Want to put workflows to the test? Walk through the following quickstart and tut
 | Quickstart/tutorial | Description |
 | ------------------- | ----------- |
 | [Workflow quickstart]({{% ref workflow-quickstart.md %}}) | Run a workflow application with four workflow activities to see Dapr Workflow in action  |
-| [Workflow Python SDK example](https://github.com/dapr/python-sdk/tree/master/examples/demo_workflow) | Learn how to create a Dapr Workflow and invoke it using the Python `dapr-ext-workflow` package. |
+| [Workflow Python SDK example](https://github.com/dapr/python-sdk/tree/master/examples/demo_workflow) | Learn how to create a Dapr Workflow and invoke it using the Python `dapr.ext.workflow` package. |
 | [Workflow JavaScript SDK example](https://github.com/dapr/js-sdk/tree/main/examples/workflow) | Learn how to create a Dapr Workflow and invoke it using the JavaScript SDK. |
 | [Workflow .NET SDK example](https://github.com/dapr/dotnet-sdk/tree/master/examples/Workflow) | Learn how to create a Dapr Workflow and invoke it using ASP.NET Core web APIs. |
 | [Workflow Java SDK example](https://github.com/dapr/java-sdk/tree/master/examples/src/main/java/io/dapr/examples/workflows) | Learn how to create a Dapr Workflow and invoke it using the Java `io.dapr.workflows` package. |
