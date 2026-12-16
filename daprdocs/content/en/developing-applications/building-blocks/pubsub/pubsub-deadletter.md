@@ -116,7 +116,7 @@ spec:
 
 ### Opt in on the subscription
 
-Both the Configuration feature and subscription metadata must be set. Optionally override the truncation limit with `deadLetterErrorDetailsMaxLen` (default `1024` bytes; maximum `65536`).
+Both the Configuration feature and subscription metadata must be set. Optionally override the truncation limit with `deadLetterErrorDetailsMaxLen` (default `1024` bytes; maximum `65536`). Details written as publish metadata or broker/HTTP headers are further capped at `8192` bytes so they stay within common single-header limits.
 
 ```yaml
 apiVersion: dapr.io/v2alpha1
@@ -157,18 +157,23 @@ The same optional `message` field is supported on bulk subscribe entry statuses.
 | --- | --- |
 | CloudEvents (structured) | `errordetails` CloudEvent extension on the event body |
 | CloudEvents (binary mode) | `ce_errordetails` publish metadata |
-| Raw payload (`rawPayload: true`) | `__error` publish metadata (for example, a Kafka record header) |
+| Raw payload (`rawPayload: true`) | `errordetails` publish metadata (for example, a Kafka record header) |
+| Non-CloudEvent JSON | `errordetails` publish metadata (the body is left unchanged) |
 
-If the detail exceeds `deadLetterErrorDetailsMaxLen`, Dapr truncates it and appends `...[truncated]`.
+If the detail exceeds `deadLetterErrorDetailsMaxLen` (or the 8 KiB metadata-path cap), Dapr truncates it and appends `...[truncated]`.
+
+Metadata and header values (`errordetails`, `ce_errordetails`) are escaped to printable ASCII with Go's `strconv.QuoteToASCII` so they are safe as broker headers, HTTP headers, and gRPC metadata. Decode them with `strconv.Unquote` (wrap the value in double quotes first) or an equivalent unescaper before displaying or logging the original text. The CloudEvent `errordetails` extension is a normal JSON string and does not need this decoding step.
+
+The metadata key name deliberately avoids underscores. Proxies such as nginx and gunicorn drop request headers whose names contain `_` by default; `errordetails` still reaches the dead-letter subscriber in those environments.
 
 ### Component support
 
 Enrichment runs in the Dapr runtime before the dead-letter publish, so behavior depends on the payload path rather than a per-component feature flag:
 
 - **CloudEvents (structured):** The `errordetails` extension is written into the event body. Any pub/sub component that publishes the CloudEvent payload as-is carries the detail.
-- **Raw payload / binary CloudEvents:** The detail is set as publish metadata (`__error` or `ce_errordetails`). It only reaches the broker (and then the DLQ subscriber) if the component maps publish metadata to broker headers or properties.
+- **Raw payload / binary CloudEvents / non-CloudEvent JSON:** The detail is set as publish metadata (`errordetails` or `ce_errordetails`). It only reaches the broker (and then the DLQ subscriber) if the component maps publish metadata to broker headers or properties.
 
-[Apache Kafka]({{% ref "setup-apache-kafka.md#message-headers" %}}) maps non-reserved publish metadata to message headers, so `__error` appears as a Kafka header on the dead-letter record and as an HTTP header (or gRPC metadata) when Dapr delivers that record to a subscriber. Other brokers may do the same when they forward publish metadata; check the component reference for that broker.
+[Apache Kafka]({{% ref "setup-apache-kafka.md#message-headers" %}}) maps non-reserved publish metadata to message headers, so `errordetails` appears as a Kafka header on the dead-letter record and as an HTTP header (or gRPC metadata) when Dapr delivers that record to a subscriber. Other brokers may do the same when they forward publish metadata; check the component reference for that broker.
 
 ## Configuring a subscription for handling the dead letter topics
 
