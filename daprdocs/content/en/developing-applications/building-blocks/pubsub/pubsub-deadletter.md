@@ -93,6 +93,74 @@ spec:
           retry: pubsubRetry
 ```
 
+## Attaching error details to dead letter messages
+
+{{% alert title="Preview" color="primary" %}}
+Attaching app error details to dead-letter messages is a [preview feature]({{% ref support-preview-features.md %}}). Enable `PubsubDeadLetterErrorDetails` in your [Configuration]({{% ref preview-features.md %}}), and set subscription metadata `deadLetterErrorDetails: "true"`.
+{{% /alert %}}
+
+When a subscriber returns `DROP` (or retries are exhausted and the message is forwarded to a dead letter topic), the application can include an optional error/detail string. Dapr can forward that text onto the dead-letter publish so downstream DLQ handlers can inspect why the message failed.
+
+### Enable the preview feature
+
+```yaml
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: featureconfig
+spec:
+  features:
+    - name: PubsubDeadLetterErrorDetails
+      enabled: true
+```
+
+### Opt in on the subscription
+
+Both the Configuration feature and subscription metadata must be set. Optionally override the truncation limit with `deadLetterErrorDetailsMaxLen` (default `1024` bytes; maximum `65536`).
+
+```yaml
+apiVersion: dapr.io/v2alpha1
+kind: Subscription
+metadata:
+  name: order
+spec:
+  topic: orders
+  routes:
+    default: /checkout
+  pubsubname: pubsub
+  deadLetterTopic: poisonMessages
+  metadata:
+    deadLetterErrorDetails: "true"
+    # deadLetterErrorDetailsMaxLen: "2048"
+scopes:
+- checkout
+```
+
+### Return a detail message from the app
+
+**HTTP** — include an optional string `message` in the JSON status response:
+
+```json
+{
+  "status": "DROP",
+  "message": "validation failed: missing orderId"
+}
+```
+
+The same optional `message` field is supported on bulk subscribe entry statuses.
+
+**gRPC / streaming** — set the optional `message` field on `TopicEventResponse` (or each bulk response entry).
+
+### How details appear on the dead letter message
+
+| Payload type | Where the detail is attached |
+| --- | --- |
+| CloudEvents (structured) | `errordetails` CloudEvent extension on the event body |
+| CloudEvents (binary mode) | `ce_errordetails` publish metadata |
+| Raw payload (`rawPayload: true`) | `__error` publish metadata (for example, a Kafka record header) |
+
+If the detail exceeds `deadLetterErrorDetailsMaxLen`, Dapr truncates it and appends `...[truncated]`.
+
 ## Configuring a subscription for handling the dead letter topics
 
 Remember to now configure a subscription to handling the dead letter topics. For example you can create another declarative subscription to receive these on the same or a different application. The example below shows the checkout application subscribing to the `poisonMessages` topic with another subscription and sending these to be handled by the `/failedmessages` endpoint.

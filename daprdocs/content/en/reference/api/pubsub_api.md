@@ -232,7 +232,8 @@ For richer response handling, a JSON-encoded payload body with the processing st
 
 ```json
 {
-  "status": "<status>"
+  "status": "<status>",
+  "message": "<optional detail>"
 }
 ```
 
@@ -242,6 +243,8 @@ Status | Description
 `RETRY` | Message to be retried by Dapr
 `DROP` | Warning is logged and message is dropped
 Others | Error, message to be retried by Dapr
+
+The optional `message` field is a string detail from the app. When [dead-letter error details]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}) are enabled, Dapr forwards this text onto the dead-letter publish (for `DROP`, or after retries are exhausted). Non-string `message` values are ignored.
 
 Dapr assumes that a JSON-encoded payload response without `status` field or an empty payload responses with HTTP 2xx is a `SUCCESS`.
 
@@ -274,7 +277,8 @@ A JSON-encoded payload body with the processing status against each entry needs 
   [ 
     {
     "entryId": "<entryId1>",
-    "status": "<status>"
+    "status": "<status>",
+    "message": "<optional detail>"
     }, 
     {
     "entryId": "<entryId2>",
@@ -291,6 +295,8 @@ Status | Description
 `SUCCESS` | Message is processed successfully
 `RETRY` | Message to be retried by Dapr
 `DROP` | Warning is logged and message is dropped
+
+Each entry may include an optional string `message`. When [dead-letter error details]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}) are enabled, Dapr forwards that text onto the dead-letter publish for the entry.
 
 The HTTP response might be different from HTTP 2xx. The following are Dapr's behavior in different HTTP statuses:
 
