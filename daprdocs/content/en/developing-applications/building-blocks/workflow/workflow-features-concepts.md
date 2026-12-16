@@ -287,7 +287,7 @@ A single workflow or activity dispatch is bounded by the sidecar's `--max-body-s
 
 ### Fast path and concurrency limits
 
-The `WorkflowsFastPath` preview feature disables itself when Scheduler-enforced concurrency limits (`globalMaxConcurrentWorkflowInvocations`, `globalMaxConcurrentActivityInvocations`, or per-name `workflowConcurrencyLimits` and `activityConcurrencyLimits`) are configured, because those limits gate each Scheduler job delivery and the fast path drives work without Scheduler jobs. Per-sidecar limits are compatible. See [Workflow fast path]({{% ref workflow-fast-path.md %}}) and [Workflow concurrency limits]({{% ref workflow-concurrency.md %}}).
+The `WorkflowsFastPath` preview feature disables itself when Scheduler-enforced concurrency limits (`globalMaxConcurrentWorkflowInvocations`, `globalMaxConcurrentActivityInvocations`, or per-name `workflowConcurrencyLimits` and `activityConcurrencyLimits`) are configured, because those limits gate each Scheduler job delivery and the fast path drives work without Scheduler jobs. It also disables itself under [pull activity dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}), where the Scheduler picks the replica each activity runs on. Per-sidecar limits are compatible. See [Workflow fast path]({{% ref workflow-fast-path.md %}}) and [Workflow concurrency limits]({{% ref workflow-concurrency.md %}}).
 
 ### Workflow determinism and code restraints
 
