@@ -27,7 +27,7 @@ express a true concurrency limit. This is the recommended starting point for mos
 Global and per-name limits are enforced by the Scheduler when it delivers each job. When any of them is configured, 
 the [`WorkflowsFastPath` preview feature]({{% ref "workflow-fast-path.md#concurrency-limits" %}}) disables itself at
 sidecar startup (an Info log is emitted) so that the limits remain effective. Per-sidecar limits are compatible with
-the fast path.
+the fast path. [Pull activity dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}) also disables it.
 {{% /alert %}}
 
 
@@ -77,15 +77,11 @@ spec:
 | `workflowConcurrencyLimits` | array | Per-workflow-name concurrency limits. |
 | `activityConcurrencyLimits[].name` | string | Activity name to limit. |
 | `activityConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this activity. |
-| `activityConcurrencyLimits[].dispatchMode` | string | Optional. `hashed` or `pull`, overrides `activityDispatchMode` for this activity. See [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}). |
+| `activityConcurrencyLimits[].dispatchMode` | string | Optional. `hashed` or `pull`, overrides `activityDispatchMode` for this activity. `pull` requires `maxConcurrentActivityInvocations`. An entry with a `dispatchMode` needs a `name`, and that name must not appear in another entry. See [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}). |
 | `workflowConcurrencyLimits[].name` | string | Workflow name to limit. |
-| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. A workflow's timer reminders and the terminate it cascades to its children count toward the limit of its name, the same as its other turns. |
+| `workflowConcurrencyLimits[].maxConcurrent` | int32 | Max concurrent executions across all replicas for this workflow. A workflow's timer reminders count toward the limit of its name, the same as its other turns. When a terminate cascades to child workflows, each child's terminate counts toward the limit of the child's name. |
 
 A trigger must satisfy **all** applicable limits. For example, if `globalMaxConcurrentActivityInvocations` is 200 and `SendEmail` has a per-name limit of 5, then at most 5 `SendEmail` activities can run, and all activities combined cannot exceed 200.
-
-### Priority
-
-A limit decides how many activities run at once, not which ones. By default, work waiting for a slot goes in arrival order. To put important work first, and to share the remaining slots between workflow and activity names in a fixed proportion, see [Workflow Priority and Fairness]({{% ref workflow-priority.md %}}).
 
 ## Per-sidecar limits
 
@@ -107,9 +103,18 @@ spec:
 | `maxConcurrentWorkflowInvocations` | int32 | Max concurrent workflow executions per sidecar. Default: unlimited. |
 | `maxConcurrentActivityInvocations` | int32 | Max concurrent activity executions per sidecar. Default: unlimited. |
 
-Under [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}) `maxConcurrentActivityInvocations` is also the number of activity slots each sidecar offers to the Scheduler, and it is required. Workflow turns waiting for `maxConcurrentWorkflowInvocations` are ordered by [priority]({{% ref workflow-priority.md %}}) on the sidecar that owns the workflow.
+Under [pull dispatch]({{% ref "workflow-priority#pull-dispatch" %}}) `maxConcurrentActivityInvocations` is also the number of activity slots each sidecar offers to the Scheduler, and it is required.
 
-These limits do not distinguish between different workflow or activity names. They apply to all workflows and activities running in the sidecar.
+Each of these limits is one count shared by all workflow names, or all activity names, running in the sidecar.
+
+## Priority
+
+A limit decides how many workflows or activities run at once, not which ones. Which waiting work goes first depends on where it waits:
+
+- Workflow turns waiting for `maxConcurrentWorkflowInvocations` on the sidecar that owns the workflow, and activities waiting under [pull dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}), are ordered by priority level and fairness weight.
+- Workflow turns and hashed activities held back by a global or per-name limit wait at the Scheduler in arrival order, whatever their priority.
+
+To put important work first, and to share slots between workflow and activity names in a fixed proportion, see [Workflow priority and fairness]({{% ref workflow-priority.md %}}).
 
 ## How the levels interact
 
@@ -123,7 +128,7 @@ When both per-sidecar and global limits are configured, both apply. The global l
 
 ## How global limits work with multiple scheduler replicas
 
-The scheduler divides global limits evenly among its instances using floor division. With a global limit of 100 and 3 scheduler replicas, each scheduler enforces a local limit of 33, for an effective namespace max of 99. This ensures the configured limit is never exceeded.
+The scheduler divides global limits evenly among its instances, and gives the remainder to the first instances. With a global limit of 100 and 3 scheduler replicas, the schedulers enforce local limits of 34, 33 and 33, for a namespace total of 100. When a global limit is lower than the number of scheduler replicas, each scheduler still allows 1, so the total can exceed the configured limit.
 
 ## Comparison with other rate limiting options
 
