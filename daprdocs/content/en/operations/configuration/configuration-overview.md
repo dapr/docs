@@ -287,6 +287,7 @@ The `workflow` section contains properties for configuring [Workflows]({{% ref "
 | `workflowConcurrencyLimits` | array | Per-workflow-name concurrency limits across all replicas. Each entry has `name` (string) and `maxConcurrent` (int32). |
 | `activityConcurrencyLimits` | array | Per-activity-name concurrency limits across all replicas. Each entry has `name` (string) and `maxConcurrent` (int32). |
 | `stateStore` | string | Name of the state store component that keeps the state of the app's workflows, instead of the default actor state store. Setting or changing it does not migrate state. See [Bind workflow state to a state store]({{% ref "actors-state-store-binding.md#bind-workflow-state-to-a-state-store" %}}). |
+| `stateRetentionPolicy` | object | How long workflow state is kept after a terminal state, app-wide and per workflow name through its `workflows` list. See [History Retention Policy]({{% ref workflow-history-retention-policy.md %}}). |
 
 #### Actors
 
