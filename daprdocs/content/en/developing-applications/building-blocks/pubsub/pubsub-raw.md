@@ -137,13 +137,13 @@ public class PublishController {
 
 Dapr apps can subscribe to raw messages from pub/sub topics, even if they weren’t published as CloudEvents. Add the `rawPayload` metadata entry to the subscription to tell Dapr that the messages on the topic are not CloudEvents.
 
-The `rawPayload` entry does not remove the CloudEvent envelope. Dapr still wraps each raw message in a CloudEvent before it delivers the message to your app.
+Adding the `rawPayload` entry does not remove the CloudEvent envelope. Dapr still wraps each raw message in a CloudEvent before it delivers the message to your app.
 
 {{< diagram name="pubsub-subscribe-raw" width="65" >}}
 
 ### What your app receives
 
-For a raw message `{"status":"completed"}`, Dapr delivers a CloudEvent like this one:
+For a raw message with contents `{"status":"completed"}`, Dapr delivers a CloudEvent like the following:
 
 ```json
 {
@@ -164,16 +164,16 @@ For a raw message `{"status":"completed"}`, Dapr delivers a CloudEvent like this
 
 How your app gets the original message depends on how it receives events:
 
-| Your app receives events through | What your app gets |
+| Subscriber protocol | What your app receives |
 | -------------------------------- | ------------------ |
 | HTTP | The CloudEvent JSON in the request body, with `Content-Type: application/cloudevents+json`. Decode `data_base64` to get the original message. |
 | gRPC, or a [streaming subscription]({{% ref "subscription-methods#streaming-subscriptions" %}}) | Dapr decodes `data_base64` for you. The `data` field of the event holds the original message bytes, and `data_content_type` is `application/octet-stream`. |
 
-Some SDK helpers for HTTP also decode `data_base64` for you. For example, the .NET `UseCloudEvents()` middleware replaces the request body with the decoded message, and the Go SDK HTTP service puts the decoded message in `RawData`.
+Most SDKs for HTTP also decode `data_base64` for you. For example, the .NET `UseCloudEvents()` middleware replaces the request body with the decoded message, and the Go SDK HTTP service puts the decoded message in `RawData`.
 
 ### Programmatically subscribe to raw events
 
-When you subscribe programmatically, add the `rawPayload` metadata entry to the subscription. If you use the `[Topic]` attribute of the .NET SDK, set its `enableRawPayload` parameter to `true` instead. The SDK then sends the `rawPayload` entry to Dapr.
+When you subscribe programmatically, add the `rawPayload` metadata entry to the subscription.
 
 The following examples use HTTP. The .NET, Python, and Java handlers decode the `data_base64` field.
 
