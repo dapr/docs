@@ -53,7 +53,7 @@ The `write` operation succeeds when the provided ETag matches the ETag in the st
 
 ##### Why Dapr chooses optimistic concurrency control (OCC)
 
-Data update conflicts are rare in many applications, since clients are naturally partitioned by business contexts to operate on different data. However, if your application chooses to use ETags, mismatched ETags may cause a request rejection. It's recommended you use a retry policy in your code to compensate for conflicts when using ETags.
+Data update conflicts are rare in many applications, since clients are naturally partitioned by business contexts to operate on different data. However, if your application chooses to use ETags, Dapr rejects a save or delete request whose ETag doesn't match the stored one. It's recommended you use a retry policy in your code to compensate for conflicts when using ETags. To learn which HTTP and gRPC status codes report a conflict, see [Handling ETag conflicts]({{% ref "state_api.md#handling-etag-conflicts" %}}).
 
 If your application omits ETags in writing requests, Dapr skips ETag checks while handling the requests. This enables the **last-write-wins** pattern, compared to the **first-write-wins** pattern with ETags.
 

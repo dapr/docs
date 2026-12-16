@@ -102,7 +102,8 @@ Parameter | Description
 Code | Description
 ---- | -----------
 `204`  | State saved
-`400`  | State store is missing or misconfigured or malformed request
+`400`  | State store is missing or misconfigured, malformed request, or invalid ETag
+`409`  | ETag mismatch; see [Handling ETag conflicts](#handling-etag-conflicts)
 `500`  | Failed to save state
 
 #### Response Body
@@ -310,7 +311,8 @@ If-Match | (Optional) ETag associated with the key to be deleted
 Code | Description
 ---- | -----------
 `204`  | Delete state successful
-`400`  | State store is missing or misconfigured
+`400`  | State store is missing or misconfigured, or invalid ETag
+`409`  | ETag mismatch; see [Handling ETag conflicts](#handling-etag-conflicts)
 `500`  | Delete state failed
 
 #### Response Body
@@ -586,6 +588,24 @@ Dapr uses Optimized Concurrency Control (OCC) with ETags. Dapr makes the followi
 * When ETag is missing in the write requests, the state store shall handle the requests in a *last-write-wins* fashion. This allows optimizations for high-throughput write scenarios, in which data contingency is low or has no negative effects.
 * A store shall *always* return ETags when returning states to callers.
 
+#### Handling ETag conflicts
+
+When the ETag in a save or delete request doesn't match the ETag in the state store, Dapr rejects the request. The error depends on the API you call:
+
+Operation | HTTP status | gRPC status | Error code
+--------- | ----------- | ----------- | ----------
+Save state | `409 Conflict` | `ABORTED` | `ERR_STATE_SAVE`
+Delete state | `409 Conflict` | `ABORTED` | `ERR_STATE_DELETE`
+State transaction | `500 Internal Server Error` | `INTERNAL` | `ERR_STATE_TRANSACTION`
+
+- Over HTTP, the error code is in the `errorCode` field of the response body.
+- Over gRPC, the error code is in the `reason` field of the `google.rpc.ErrorInfo` error detail. See [Handling gRPC error codes]({{% ref grpc-error-codes.md %}}).
+- An ETag that the state store can't parse returns `400 Bad Request` over HTTP and `INVALID_ARGUMENT` over gRPC.
+- A state transaction doesn't return a distinct status for an ETag mismatch. Your application can't tell it apart from other transaction failures by status code alone.
+- With `first-write` concurrency and no ETag, a write to a key that already exists fails. Some state stores report this as an ETag mismatch and others as a generic save error (`500` or `INTERNAL`). To detect a lost first write reliably, also handle the generic save error.
+
+When your application receives an ETag mismatch, read the key again to get the current value and ETag, then retry the write.
+
 ### Consistency
 
 Dapr allows clients to attach a consistency hint to *get*, *set*, and *delete* operation. Dapr supports two consistency levels: **strong** and **eventual**.
@@ -663,7 +683,7 @@ The following is an example walk-through of an ETag usage when *setting*/*deleti
    "1"* Closing connection 0
    ```
 
-   The returned ETag above was 1. If you send a new request to update or delete the data with the wrong ETag, it will return an error. Omitting the ETag will allow the request.
+   The returned ETag above was 1. If you send a new request to update or delete the data with the wrong ETag, Dapr responds with `409 Conflict`. Omitting the ETag will allow the request.
 
    ```shell
    # Update
