@@ -161,6 +161,15 @@ The same optional `message` field is supported on bulk subscribe entry statuses.
 
 If the detail exceeds `deadLetterErrorDetailsMaxLen`, Dapr truncates it and appends `...[truncated]`.
 
+### Component support
+
+Enrichment runs in the Dapr runtime before the dead-letter publish, so behavior depends on the payload path rather than a per-component feature flag:
+
+- **CloudEvents (structured):** The `errordetails` extension is written into the event body. Any pub/sub component that publishes the CloudEvent payload as-is carries the detail.
+- **Raw payload / binary CloudEvents:** The detail is set as publish metadata (`__error` or `ce_errordetails`). It only reaches the broker (and then the DLQ subscriber) if the component maps publish metadata to broker headers or properties.
+
+[Apache Kafka]({{% ref "setup-apache-kafka.md#message-headers" %}}) maps non-reserved publish metadata to message headers, so `__error` appears as a Kafka header on the dead-letter record and as an HTTP header (or gRPC metadata) when Dapr delivers that record to a subscriber. Other brokers may do the same when they forward publish metadata; check the component reference for that broker.
+
 ## Configuring a subscription for handling the dead letter topics
 
 Remember to now configure a subscription to handling the dead letter topics. For example you can create another declarative subscription to receive these on the same or a different application. The example below shows the checkout application subscribing to the `poisonMessages` topic with another subscription and sending these to be handled by the `/failedmessages` endpoint.

@@ -753,6 +753,14 @@ curl -X POST http://localhost:3500/v1.0/publish/myKafka/myTopic?metadata.correla
         }
       }'
 ```
+
+#### Dead-letter error details
+
+When the [pub/sub dead-letter error details]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}) preview feature is enabled:
+
+- For **CloudEvents**, Dapr sets an `errordetails` extension on the dead-letter event body (independent of Kafka headers).
+- For **raw payloads**, Dapr sets `__error` publish metadata on the dead-letter publish. Kafka stores that value as a message header, and Dapr surfaces it to the dead-letter subscriber as an HTTP header (or gRPC metadata) named `__error`.
+
 ### Kafka Pubsub special message headers received on consumer side
 
 When consuming messages, special message metadata are being automatically passed as headers. These are:
