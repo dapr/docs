@@ -171,7 +171,8 @@ try {
   if (!"ABORTED".equals(exception.getErrorCode())) {
     throw exception;
   }
-  // ETag mismatch: read the key again to get the current value and ETag, then retry.
+  // ETag mismatch: another writer changed the key. Read it again, compute the new value
+  // from the state you just read, and retry with the new ETag. Don't resend myClass unchanged.
 }
 ```
 

@@ -604,7 +604,7 @@ State transaction | `500 Internal Server Error` | `INTERNAL` | `ERR_STATE_TRANSA
 - A state transaction doesn't return a distinct status for an ETag mismatch. Your application can't tell it apart from other transaction failures by status code alone.
 - With `first-write` concurrency and no ETag, a write to a key that already exists fails. Some state stores report this as an ETag mismatch and others as a generic save error (`500` or `INTERNAL`). To detect a lost first write reliably, also handle the generic save error.
 
-When your application receives an ETag mismatch, read the key again to get the current value and ETag, then retry the write.
+When your application receives an ETag mismatch, another writer changed the key. Read the key again, compute the new value from the state you just read, and retry the write with the new ETag. Don't resend the value you computed before the conflict: that overwrites the other writer's update.
 
 ### Consistency
 
