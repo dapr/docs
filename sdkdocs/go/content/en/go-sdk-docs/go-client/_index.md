@@ -237,14 +237,10 @@ purged.
 `RerunWorkflowFromEvent` reruns ("rewinds") a completed workflow from one of its
 history events into a **new** instance. The source instance is left untouched.
 
-Work that had already completed and been recorded before the target event is
-replayed from history rather than executed again. Everything else from before the
-target event is **re-executed** in the new instance: activities that were still
-in flight, timers that had not fired, and child workflows that had not finished.
-Note that in a parallel workflow this includes an activity that succeeded but
-whose completion was recorded *after* the target event — so a fan-out reruns more
-than you might expect. Plan for re-execution if your activities are not
-idempotent.
+Activities that had not completed before the target event are executed again in
+the new instance. See [Rerunning workflows]({{% ref "workflow-features-concepts.md#rerunning-workflows" %}})
+for what is replayed, what is re-executed, and the limitations that apply to
+every rerun.
 
 ```go
 newID, err := client.RerunWorkflowFromEvent(ctx, id, eventID,
@@ -262,22 +258,18 @@ if err != nil {
 fmt.Println(metadata.String())
 ```
 
-Things to know:
+Go-specific notes:
 
-- The source instance must be in a terminal state. Rerunning a running instance
-  fails with `InvalidArgument`.
-- The source cannot itself be a child workflow — that also fails with
-  `InvalidArgument`.
-- Only three event types can be rerun: `TaskScheduled` (a scheduled activity),
-  `TimerCreated` and `ChildWorkflowInstanceCreated`. Any other event is rejected
-  with `NotFound`.
-- `eventID` is the event's own ID, not its index in the history slice.
-- `WithRerunInput` replaces the input of the target event only. It is invalid on
-  a timer event.
-- `WithRerunNewChildInstanceID` is only valid on a child-workflow event.
-- If `WithRerunNewInstanceID` is omitted, the runtime generates a new instance ID.
-  If it is given, it must differ from the source ID and must not already have
-  state, otherwise the call fails with `InvalidArgument` or `AlreadyExists`.
+- `eventID` is a `uint32` and is the event's own ID, not its index in the
+  history slice.
+- `WithRerunInput` replaces the input of the target event.
+- `WithRerunNewChildInstanceID` sets the instance ID of the rerun child workflow.
+- `WithRerunNewInstanceID` sets the new instance ID. If omitted, the runtime
+  generates one.
+- A request that breaks one of the [rerun limitations]({{% ref "workflow-features-concepts.md#rerun-limitations" %}})
+  fails with `InvalidArgument`, `NotFound` (the source instance or event does
+  not exist, or the event type cannot be rerun from) or `AlreadyExists` (the new
+  instance ID is taken).
 
 - For a more comprehensive guide on workflows visit these How-To guides:
   - [How-To: Author a workflow]({{% ref howto-author-workflow.md %}}).
@@ -482,6 +474,37 @@ func TestWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 }
 ```
 
+To wait for the first of several tasks to complete, use `ctx.Select`. It returns the index of the task that completed first. For example, an approval gate waits for an `Approve` event, a `Reject` event or a timeout, whichever comes first:
+
+```go
+func ApprovalWorkflow(ctx *workflow.WorkflowContext) (any, error) {
+	// A negative timeout waits for the event without a time limit
+	approve := ctx.WaitForExternalEvent("Approve", -1)
+	reject := ctx.WaitForExternalEvent("Reject", -1)
+	timeout := ctx.CreateTimer(24 * time.Hour)
+
+	winner, err := ctx.Select(approve, reject, timeout)
+	if err != nil {
+		return nil, err
+	}
+
+	switch winner {
+	case 0:
+		var approver string
+		if err := approve.Await(&approver); err != nil {
+			return nil, err
+		}
+		return "approved by " + approver, nil
+	case 1:
+		return "rejected", nil
+	default:
+		return "timed out", nil
+	}
+}
+```
+
+Without `Select`, a workflow has to poll each event with short `WaitForExternalEvent` timeouts, and every poll adds a timer and a history entry. `Select` itself adds no timers or history entries, so a workflow that waits at a gate does not grow its history. The tasks that lose stay pending, and you can await them or pass them to a later `Select`. When you select on the same event name in a loop, pass the pending task to the next `Select` instead of calling `WaitForExternalEvent` again for that name. `Select` needs Go SDK v1.16.0 or later, which uses durabletask-go v0.15.0 or later.
+
 Then compose your application that will use the workflow you've created. [Refer to the How-To: Author workflows guide]({{% ref howto-author-workflow.md %}}) for a full walk-through. 
 
 Try out the [Go SDK workflow example.](https://github.com/dapr/go-sdk/blob/main/examples/workflow)
@@ -677,6 +700,28 @@ func main() {
 ```
 
 For a full guide on actors, visit [the Actors building block documentation]({{% ref actors %}}).
+
+#### Host actors over gRPC (Alpha)
+
+From Go SDK v1.16.0, the app can host actors over gRPC instead of an HTTP callback server. `SubscribeActorEvents` registers the actor types of the actor runtime with the Dapr sidecar and receives actor method invocations, reminders, timers and deactivations on one bidirectional stream (`SubscribeActorEventsAlpha1`). It reconnects and registers the actor types again when the stream fails. Use it when the app should not expose HTTP endpoints for actor callbacks. If the sidecar has an app port, run it with `--app-protocol grpc`: the sidecar rejects the stream when the app channel is HTTP.
+
+```go
+// MyActor embeds actor.ServerImplBaseCtx and implements Type().
+// Register the actor types on the actor runtime, as for HTTP hosting.
+rt := runtime.GetActorRuntimeInstanceContext()
+rt.RegisterActorFactory(func() actor.ServerContext { return &MyActor{} })
+
+// Receive the actor callbacks over the actor event stream.
+stop, err := daprClient.SubscribeActorEvents(ctx, rt, client.ActorEventSubscriptionOptions{
+	ActorIdleTimeout: time.Hour,
+})
+if err != nil {
+	log.Fatal("Error subscribing to actor events: ", err)
+}
+defer stop()
+```
+
+Learn more in [Actor app-initiated gRPC event streams]({{% ref actors-app-initiated-streams.md %}}), and try the [Go SDK gRPC actor example](https://github.com/dapr/go-sdk/tree/main/examples/actor-grpc).
 
 ### Secret Management
 

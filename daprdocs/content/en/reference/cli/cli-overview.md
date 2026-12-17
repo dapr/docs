@@ -9,6 +9,10 @@ aliases: [/reference/cli/dapr-dashboard/]
 
 The Dapr CLI allows you to setup Dapr on your local dev machine or on a Kubernetes cluster, provides debugging support, and launches and manages Dapr instances.
 
+{{% alert title="Looking for `dapr dashboard`?" color="primary" %}}
+The `dapr dashboard` command is no longer part of the Dapr CLI. For a local view of the applications, sidecars, workflows, actors, subscriptions, components, state, and logs on your machine, use the [Dapr Dev Dashboard]({{% ref dapr-dev-dashboard.md %}}).
+{{% /alert %}}
+
 ```bash
 
          __
@@ -82,6 +86,10 @@ You can learn more about each Dapr command from the links below.
  - [`dapr upgrade`]({{% ref dapr-upgrade.md %}})
  - [`dapr version`]({{% ref dapr-version.md %}})
  - [`dapr workflow`]({{% ref dapr-workflow.md %}})
+
+### Output streams
+
+From Dapr CLI 1.19, `dapr init`, `dapr list`, `dapr uninstall`, `dapr version` and the `dapr workflow` subcommands write error and warning messages to stderr, so `-o json` output on stdout stays parseable. Exit codes are unchanged. Update scripts that read these messages from stdout.
 
 ### Environment Variables
 

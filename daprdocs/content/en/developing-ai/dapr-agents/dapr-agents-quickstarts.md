@@ -31,6 +31,8 @@ The [Dapr Agents Fundamentals quickstart](https://github.com/dapr/dapr-agents/tr
 | 6 | [`06_workflow_agents.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/06_workflow_agents.py) | Orchestrate multiple specialized agents as child workflows |
 | 7 | [`07_durable_agent_tracing.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/07_durable_agent_tracing.py) | Enable distributed tracing for agents and workflows with Zipkin |
 | 8 | [`08_durable_agent_hot_reload.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/08_durable_agent_hot_reload.py) | Hot-reload agent configuration at runtime via Dapr Configuration Store |
+| 9 | [`09_durable_agent_retry.py`](https://github.com/dapr/dapr-agents/blob/main/quickstarts/09_durable_agent_retry.py) | Retry failed agent steps automatically with a `WorkflowRetryPolicy` and exponential backoff |
+
 
 See the [quickstarts README](https://github.com/dapr/dapr-agents/tree/main/quickstarts#readme) for full setup instructions including LLM configuration and prerequisites.
 
@@ -58,9 +60,10 @@ The [Dapr Agents examples](https://github.com/dapr/dapr-agents/tree/main/example
 | [Agents as Activities with Observability](https://github.com/dapr/dapr-agents/tree/main/examples/07-agents-as-activities-observability) | Trace agent activities end-to-end with OpenTelemetry and Zipkin |
 | [Agents as Tools](https://github.com/dapr/dapr-agents/tree/main/examples/08-agents-as-tools) | Invoke other `DurableAgent` instances—and agents from other frameworks—as child workflow tools |
 | [Durable Agent Hot-Reload](https://github.com/dapr/dapr-agents/tree/main/examples/09-durable-agent-hot-reload) | Hot-reload agent persona and LLM settings at runtime without restarting |
-| [Echo Agent Executor](https://github.com/dapr/dapr-agents/tree/main/examples/10-agent-executor-echo) | Run an agent with a stateful agent runtime |
+| [Echo Agent Executor](https://github.com/dapr/dapr-agents/tree/main/examples/10-agent-executor-echo) | Run a `DurableAgent` with an [agent executor]({{< ref dapr-agents-executors.md >}}) instead of an LLM client, with no API key needed |
 | [Agent with Auto-Discovered MCPServer Tools](https://github.com/dapr/dapr-agents/tree/main/examples/10-mcpserver) | Automatically discover tools from loaded MCPServer resources |
 | [Expert Agent – Chainlit UI with RAG-via-hook (Tavily)](https://github.com/dapr/dapr-agents/tree/main/examples/11-expert-agent-tavily) | Inject fresh web context into every LLM turn without explicit tool calls |
+| [Claude Agent Executor](https://github.com/dapr/dapr-agents/tree/main/examples/13-agent-executor-claude) | Run the Claude Agent SDK inside a `DurableAgent` with Dapr Agents tools, a Dapr-backed session store and human approval of tool calls |
 | [OpenTelemetry Observability on Kubernetes](https://github.com/dapr/dapr-agents/tree/main/examples/demo-otel-k8s) | Configure OpenTelemetry observability for Dapr Agents running on Kubernetes |
 
 

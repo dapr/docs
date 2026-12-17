@@ -19,9 +19,11 @@ Some scenarios where this is useful include:
 - Implementation of a workflow spans different programming languages based on team expertise or existing codebases.
 - Different team boundaries or microservice ownership.
 
-<img src="/images/workflow-overview/workflow-multi-app-complex.png" width=800 alt="Diagram showing multi-application complex workflow">
+The diagram below shows an example scenario of a complex workflow that orchestrates across multiple applications that are written in different languages.
 
-The diagram below shows an example scenario of a complex workflow that orchestrates across multiple applications that are written in different languages. Each applications' main steps and activities are:
+{{< diagram workflow-multi-app-complex >}}
+
+Each applications' main steps and activities are:
 
 • **App1: Main Workflow Service** - Top-level orchestrator that coordinates the entire ML pipeline
 - Starts the process
@@ -95,6 +97,8 @@ When calling multi-application activities or child workflows:
 - If the target application exists but doesn't contain the specified activity or workflow, the call will return an error.
 - Standard workflow retry policies apply to multi-application calls.
 
+[Client operations](#managing-workflows-across-applications) fail at once when no workflow worker is connected for the target application, local or remote, with the error `no workflow worker is connected for app '<app-id>'`. This tells you to start the app, or wait for its worker to connect, instead of returning an actor routing error such as `did not find address for actor`. Starting a workflow no longer retries in this case, so the error comes about 20 seconds sooner. The original error stays wrapped, so existing error code checks still match.
+
 It is paramount that there is coordination between the teams owning the different app IDs to ensure that the activities and child workflows are defined and available when needed.
 
 ## Durable Activity Results
@@ -110,7 +114,7 @@ As of 1.18 it is _**enabled** by default_. In 1.17 it was disabled by default fo
 
 ## Multi-application activity example
 
-<img src="/images/workflow-overview/workflow-multi-app-callactivity.png" width=800 alt="Diagram showing multi-application call activity workflow pattern">
+{{< diagram name="workflow-multi-app-activity" width="75" >}}
 
 The following example shows how to execute the activity `ActivityA` on the target app `App2`.
 
@@ -189,7 +193,7 @@ public sealed class BusinessWorkflow : Workflow<string, string>
 
 ## Multi-application child workflow example
 
-<img src="/images/workflow-overview/workflow-multi-app-child-workflow.png" width=800 alt="Diagram showing multi-application child workflow pattern">
+{{< diagram name="workflow-multi-app-child-workflow" width="70" >}}
 
 The following example shows how to execute the child workflow `Workflow2` on the target app `App2`.
 
@@ -259,31 +263,15 @@ This means the application that owns a workflow does not have to build and maint
 
 Take an application `app-a` that terminates the workflow instance `order-1`, which is owned by `app-b`:
 
-{{< mermaid >}}
-flowchart LR
-    subgraph A["app-a"]
-        direction TB
-        AC["Your code<br/>terminate order-1<br/>appID: app-b"]
-        AS["Dapr sidecar"]
-        AC --> AS
-    end
-    subgraph B["app-b"]
-        direction TB
-        BS["Dapr sidecar"]
-        P{"WorkflowAccessPolicy<br/>may app-a terminate<br/>OrderWF?"}
-        W["order-1<br/>an OrderWF instance"]
-        BS --> P
-        P -->|allowed| W
-        P -->|denied| X["PermissionDenied"]
-    end
-    AS -->|"caller identity over mTLS"| BS
-{{< /mermaid >}}
+{{< diagram workflow-cross-app-client >}}
 
 `app-a` hosts no workflow code at all. It names the owning application, and its sidecar does the rest: it stamps `app-a` as the caller, and `app-b`'s sidecar checks that identity against its own [access policy]({{% ref workflow-access-policy.md %}}) before the operation reaches the instance. Only `app-b` ever runs the workflow.
 
 Because the caller's identity is what the policy is evaluated against, [mTLS]({{% ref mtls.md %}}) must be enabled for cross-application enforcement. With a policy loaded and mTLS off, the target cannot verify who is calling and denies the request.
 
 Leaving the app ID unset, or setting it to the calling application's own ID, is the ordinary local operation. Against a runtime that predates this feature the app ID is ignored and the operation applies to the local application.
+
+Start, get, raise event, pause, resume, terminate, purge and rerun can target another application. Rerun is available through the SDK workflow clients only, not the HTTP or gRPC workflow API. Listing instance IDs and reading instance history always apply to the local application.
 
 ### HTTP
 
@@ -324,26 +312,7 @@ client.terminate_workflow(instance_id, app_id='app2')
 client.purge_workflow(instance_id, app_id='app2')
 ```
 
-The async client in `dapr.ext.workflow.aio` takes the same argument. [See the Python workflow examples.](https://github.com/dapr/python-sdk/tree/master/examples/workflow)
-
-{{% /tab %}}
-
-{{% tab "JavaScript" %}}
-
-<!--javascript-->
-
-Each operation takes a trailing options object carrying `appId`.
-
-```typescript
-const instanceId = await client.scheduleNewWorkflow(orderWf, undefined, undefined, undefined, { appId: "app2" });
-
-const state = await client.getWorkflowState(instanceId, true, { appId: "app2" });
-await client.raiseEvent(instanceId, "approval", "approved", { appId: "app2" });
-await client.suspendWorkflow(instanceId, { appId: "app2" });
-await client.resumeWorkflow(instanceId, { appId: "app2" });
-await client.terminateWorkflow(instanceId, null, { appId: "app2" });
-await client.purgeWorkflow(instanceId, { appId: "app2" });
-```
+The async client in `dapr.ext.workflow.aio` takes the same argument. [See the Python workflow examples.](https://github.com/dapr/python-sdk/tree/main/examples/workflow)
 
 {{% /tab %}}
 
@@ -411,7 +380,7 @@ err = client.PurgeWorkflowState(ctx, instanceID, workflow.WithPurgeAppID("app2")
 {{% alert title="SDK availability" color="warning" %}}
 Client-level cross-application operations require Dapr runtime v1.19 or later, and the SDK support shipping alongside it. The arguments and options shown above are not present in earlier SDK releases: check that your SDK version includes them before using these snippets.
 
-The set of SDKs differs from the in-workflow support listed earlier on this page. The JavaScript SDK supports cross-application client operations but not cross-application child workflows or activities.
+The JavaScript SDK does not support cross-application client operations.
 {{% /alert %}}
 
 The target application's [workflow access policy]({{% ref workflow-access-policy.md %}}) governs whether each operation is permitted, per operation and per workflow name, using the rules defined in the [WorkflowAccessPolicy spec]({{% ref workflow-access-policy-schema.md %}}). Cross-namespace targeting is not supported.
@@ -450,7 +419,7 @@ Read [How-To: Apply workflow access policies]({{% ref workflow-access-policy %}}
 - [Workflow API reference]({{% ref workflow_api.md %}})
 - [Multi-application workflows in .NET]({{% ref "dotnet-workflow-multi-app.md" %}})
 - Try out the following examples:
-   - [Python](https://github.com/dapr/python-sdk/tree/master/examples/demo_workflow)
+   - [Python](https://github.com/dapr/python-sdk/tree/main/examples/workflow)
    - [JavaScript](https://github.com/dapr/js-sdk/tree/main/examples/workflow)
    - [.NET](https://github.com/dapr/dotnet-sdk/tree/master/examples/Workflow)
    - [Java](https://github.com/dapr/java-sdk/tree/master/examples/src/main/java/io/dapr/examples/workflows)

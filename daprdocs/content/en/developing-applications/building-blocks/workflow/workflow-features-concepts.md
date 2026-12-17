@@ -88,6 +88,8 @@ Each workflow you define has a type name, and individual executions of a workflo
 
 Only one workflow instance with a given ID can exist at any given time. Attempting to create a new workflow instance with the same ID as an existing instance results in an error unless the existing instance, and every child workflow it created (checked recursively), has reached a terminal state: `COMPLETED`, `FAILED`, or `TERMINATED`. Once the entire workflow tree is terminal, creating a new instance with the same ID starts a fresh execution that replaces the previous one in the state store.
 
+SDK workflow clients get the gRPC `AlreadyExists` status code when the instance ID belongs to an active instance (the Java SDK raises `WorkflowInstanceAlreadyExistsException`). A client can therefore start a workflow with a fixed instance ID as an idempotent call and treat `AlreadyExists` as "already running", without parsing the error message. A completed instance ID is reused by default. It also returns `AlreadyExists` when a durabletask-go client sets `api.WithEnforceUniqueInstanceID()`, or when the old instance's child workflows have not finished. The [workflow API]({{% ref "workflow_api.md#start-workflow-request" %}}) (HTTP and gRPC `StartWorkflowBeta1`) keeps its error response: HTTP `500` with error code `ERR_START_WORKFLOW`.
+
 #### Implications of Instance ID Reuse
 
 {{% alert title="Recommendation" color="primary" %}}
@@ -108,7 +110,7 @@ Recommended patterns instead of reuse:
 - **If a business identifier must be the instance ID and executions repeat**, purge the previous instance with the [purge API]({{% ref "workflow_api.md#purge-workflow-request" %}}) or a [retention policy]({{% ref workflow-history-retention-policy.md %}}) before starting the next one, and treat the purge and the create as as transaction in code.
 
 {{% alert title="Important" color="warning" %}}
-An instance ID cannot be reused while its workflow is running, or while any child workflow created by its previous execution is still running. This includes children abandoned by a parent that completed without awaiting them or that was terminated non-recursively; a still-running child from the old execution could otherwise deliver its results into the new one. The create request is rejected with a conflict error naming the child workflow that is not yet terminal.
+An instance ID cannot be reused while its workflow is running, or while any child workflow created by its previous execution is still running. This includes children abandoned by a parent that completed without awaiting them or that was terminated non-recursively; a still-running child from the old execution could otherwise deliver its results into the new one. The create request fails with an error naming the child workflow that is not yet terminal: gRPC `AlreadyExists` for SDK workflow clients, or HTTP `500` with `ERR_START_WORKFLOW` from the workflow HTTP API.
 
 To free up an instance ID, purge the workflow using the [purge API]({{% ref "workflow_api.md#purge-workflow-request" %}}) or configure a [workflow retention policy]({{% ref workflow-history-retention-policy.md %}}).
 
@@ -232,6 +234,8 @@ Because workflow retry policies are configured in code, the exact developer expe
 | **Maximum retry interval** | The maximum amount of time to wait before each subsequent retry. If set to 0, no retries will happen. |
 | **Retry timeout** | The global timeout for retries, regardless of any configured max number of attempts.  No further attempts are made executing activities after this timeout expires.
 
+Each retry of a child workflow is a separate instance with its own instance ID. From Dapr 1.19, the `ChildWorkflowInstanceCreated` event of a retry attempt in the parent's history records the instance ID of the first attempt (`retryParentInstanceInfo`). Tooling that reads a parent's history can group the attempts of one call by that ID, without walking the retry timers between them.
+
 ## External events
 
 Sometimes workflows will need to wait for events that are raised by external systems. For example, an approval workflow may require a human to explicitly approve an order request within an order processing workflow if the total cost exceeds some threshold. Another example is a trivia game orchestration workflow that pauses while waiting for all participants to submit their answers to trivia questions. These mid-execution inputs are referred to as _external events_.
@@ -264,6 +268,23 @@ A workflow is replayed from its history on every turn, and that history only gro
 This is enabled by default, requires no configuration or code changes, and never affects correctness: if the worker's cached history does not match what the sidecar expects, the full history is fetched instead.
 
 Learn more about [the stateful workflow client]({{< ref workflow-stateful-client.md >}}).
+
+## Rerunning workflows
+
+Rerunning a workflow creates a **new** workflow instance from one of the history events of a finished instance. The source instance is left unchanged. Use it to retry a failed workflow from the step that failed, optionally with a new input, without repeating the work that already succeeded.
+
+Work that finished (completed or failed) and was recorded in the history before the target event is replayed from history, and is not executed again. Everything else is executed again in the new instance: activities that were still in flight, timers that had not fired, and child workflows that had not finished. In a workflow that runs activities in parallel, this includes an activity that succeeded but whose completion was recorded *after* the target event, so a fan-out can rerun more than you expect. Child workflows that are executed again get new instance IDs. Rerunning is not compensation: side effects of the source instance remain, so make activities idempotent.
+
+### Rerun limitations
+
+- The source instance must be in a terminal state (`COMPLETED`, `FAILED`, or `TERMINATED`). A running instance cannot be rerun.
+- The source instance cannot be a child workflow. Rerun the parent workflow instead.
+- Only three event types can be rerun from: an activity being scheduled (`TaskScheduled`), a timer being created (`TimerCreated`), and a child workflow being created (`ChildWorkflowInstanceCreated`). Any other event is rejected, including the creation of a [detached workflow]({{% ref workflow-detached.md %}}).
+- The event ID is the event's own ID as shown in the workflow history, not its position in the list of events.
+- A new input replaces the input of the target event only, and cannot be given for a timer event. A new child workflow instance ID can only be given for a child workflow event.
+- A new instance ID, if given, must differ from the source instance ID and must not belong to an instance that already has state. If it is omitted, the runtime generates one.
+
+Rerun is available through the [Dapr CLI]({{% ref "howto-manage-workflow.md#re-run-workflows" %}}) and the SDK workflow clients, not through the HTTP API. It can also [target a workflow owned by another application]({{% ref workflow-multi-app.md %}}).
 
 ## Purging
 
@@ -616,7 +637,7 @@ patch and introduce new named workflow versions to incorporate changes to your w
 - [How-To: Apply workflow access policies]({{% ref workflow-access-policy.md %}})
 - [Workflow API reference]({{% ref workflow_api.md %}})
 - Try out the following examples:
-   - [Python](https://github.com/dapr/python-sdk/tree/master/examples/demo_workflow)
+   - [Python](https://github.com/dapr/python-sdk/tree/main/examples/workflow)
    - [JavaScript](https://github.com/dapr/js-sdk/tree/main/examples/workflow)
    - [.NET](https://github.com/dapr/dotnet-sdk/tree/master/examples/Workflow)
    - [Java](https://github.com/dapr/java-sdk/tree/master/examples/src/main/java/io/dapr/examples/workflows)

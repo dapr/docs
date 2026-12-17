@@ -20,7 +20,7 @@ For example, with bindings, your application can respond to incoming Twilio/SMS 
 - Adding or configuring a third-party Twilio SDK
 - Worrying about polling from Twilio (or using WebSockets, etc.)
 
-<img src="/images/binding-overview.png" width=1000 alt="Diagram showing bindings" style="padding-bottom:25px;">
+{{< diagram name="bindings-overview" width="65" >}}
 
 In the above diagram:
 - The input binding triggers a method on your application. 
@@ -91,6 +91,8 @@ It is highly recommended that all input bindings should include the `direction` 
 [See a full example of the bindings `direction` metadata.]({{% ref "bindings_api#binding-direction-optional" %}})
 
 ## Try out bindings
+
+{{< dapr-university-track track="dapr-bindings" position="middle" >}}
 
 ### Quickstarts and tutorials
 

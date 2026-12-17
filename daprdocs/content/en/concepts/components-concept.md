@@ -39,7 +39,7 @@ For local development, the [Dapr Dev Dashboard]({{% ref dapr-dev-dashboard.md %}
 {{% /alert %}}
 
 The diagram below shows some examples of the components for each component type
-<img src="/images/concepts-components.png" width=1200>
+{{< diagram name="components-concept" width="80" >}}
 
 ## Built-in and pluggable components
 
@@ -134,6 +134,20 @@ Dapr provides developers a way to abstract interactions with large language mode
 
 - [List of supported conversation components]({{% ref supported-conversation %}})
 - [Conversation implementations](https://github.com/dapr/components-contrib/tree/main/conversation)
+
+### Search
+
+[Search]({{% ref search-overview %}}) components are used to index, retrieve, and query documents in full-text search engines.
+
+- [List of supported search components]({{% ref supported-search %}})
+- [Search implementations](https://github.com/dapr/components-contrib/tree/main/search)
+
+### Vector
+
+[Vector]({{% ref vector-overview %}}) components are used to store pre-embedded vectors and run similarity queries against vector databases.
+
+- [List of supported vector components]({{% ref supported-vector %}})
+- [Vector implementations](https://github.com/dapr/components-contrib/tree/main/vector)
 
 ### Middleware
 

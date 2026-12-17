@@ -8,6 +8,8 @@ description: "Understand how API logging works in Dapr and how to view logs"
 
 API logging enables you to see the API calls your application makes to the Dapr sidecar. This is useful to monitor your application's behavior or for other debugging purposes. You can also combine Dapr API logging with Dapr log events (see [configure and view Dapr Logs]({{% ref "logs-troubleshooting.md" %}}) into the output if you want to use the logging capabilities together.
 
+{{< dapr-support-pro variant="short" >}}
+
 ## Overview
 
 API logging is disabled by default.

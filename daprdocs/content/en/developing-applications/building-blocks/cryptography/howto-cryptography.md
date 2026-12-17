@@ -53,7 +53,9 @@ def encrypt_decrypt_string(dapr: DaprClient):
 
 <!--JavaScript-->
 
-Using the Dapr SDK in your project, with the gRPC APIs, you can encrypt data in a buffer or a string:
+With **`@dapr/dapr` 3.19.0 or later**, `client.crypto` supports both HTTP and gRPC. You can encrypt data in a buffer or a UTF-8 string. Prefer gRPC for large payloads and production streaming, because Dapr buffers HTTP cryptography output until it has consumed the request.
+
+Follow the [JavaScript Cryptography how-to guide]({{% ref js-cryptography-howto.md %}}) for installation, component and key setup, client configuration, and runnable examples.
 
 ```js
 // When passing data (a buffer or string), `encrypt` returns a Buffer with the encrypted message
@@ -193,6 +195,15 @@ if err != nil {
 
 ## Decrypt
 
+When Dapr encrypts data, it records the name of the key it used in the header of the encrypted document. On decrypt, Dapr reads that name and uses the matching key, so in most cases you only need to pass the component name.
+
+Pass a key name on decrypt only when:
+
+- The document was encrypted with `omitDecryptionKeyName` set, so it has no key name in its header.
+- You need to override the key name stored in the document.
+
+A key name passed on decrypt **overrides** the one stored in the document. If your app always passes its current key name, it can't decrypt data encrypted with an earlier key, which makes [rotating keys](#rotate-keys) harder.
+
 {{< tabpane text=true >}}
 
 {{% tab "Python" %}}
@@ -213,8 +224,7 @@ def encrypt_decrypt_string(dapr: DaprClient):
         options=DecryptOptions(
             # Name of the cryptography component (required)
             component_name=CRYPTO_COMPONENT_NAME,
-            # Key stored in the cryptography component (required)
-            key_name=RSA_KEY_NAME,
+            # key_name is optional: Dapr uses the key name stored in the encrypted document
         ),
     )
 
@@ -232,12 +242,12 @@ def encrypt_decrypt_string(dapr: DaprClient):
 
 <!--JavaScript-->
 
-Using the Dapr SDK, you can decrypt data in a buffer or using streams.
+Using the Dapr SDK over HTTP or gRPC, you can decrypt binary data in a buffer or using streams. By default, the runtime uses the key reference embedded in the encrypted document. Pass `keyName` explicitly when the document omits that reference or when you need to override it.
 
 ```js
 // When passing data as a buffer, `decrypt` returns a Buffer with the decrypted message
 const plaintext = await client.crypto.decrypt(ciphertext, {
-    // Only required option is the component name
+    // keyName is optional when the encrypted document includes a key reference
     componentName: "mycryptocomponent",
 });
 
@@ -245,12 +255,14 @@ const plaintext = await client.crypto.decrypt(ciphertext, {
 await pipeline(
     fs.createReadStream("ciphertext.out"),
     await client.crypto.decrypt({
-        // Only required option is the component name
+        // keyName is optional when the encrypted document includes a key reference
         componentName: "mycryptocomponent",
     }),
     fs.createWriteStream("plaintext.out"),
 );
 ```
+
+Finish encryption before starting decryption. Runtimes affected by [dapr/kit#170](https://github.com/dapr/kit/issues/170) can fail when decryption overlaps other cryptography operations. See the [JavaScript client usage guidance]({{% ref js-cryptography-client-usage.md %}}) for all encryption options, stream behavior, and limitations.
 
 {{% /tab %}}
 
@@ -275,6 +287,10 @@ public async Task<string> DecryptBytesAsync(byte[] encryptedBytes)
 }
 ```
 
+{{% alert title="Note" color="primary" %}}
+The .NET SDK currently requires a `keyName` on decrypt, and that name overrides the key name stored in the encrypted document. Pass the name of the key the data was encrypted with, not your app's current encryption key, or decrypting older data fails after you [rotate keys](#rotate-keys).
+{{% /alert %}}
+
 {{% /tab %}}
 
 {{% tab "Go" %}}
@@ -295,6 +311,18 @@ out, err := sdkClient.Decrypt(context.Background(), rf, dapr.EncryptOptions{
 {{% /tab %}}
 
 {{< /tabpane >}}
+
+## Rotate keys
+
+Because each encrypted document records the name of the key that encrypted it, you can rotate keys without breaking existing data:
+
+1. Add the new key to the cryptography component alongside the existing key, using a different key name.
+2. Make sure apps don't pass a key name on decrypt, so each document is decrypted with the key named in its header.
+3. Change your apps' encryption key name to the new key. New data uses the new key, and existing data still decrypts with the old one.
+4. Re-encrypt existing data with the new key: decrypt it, then encrypt it again.
+5. Remove the old key from the component once no data encrypted with it remains, including in backups you might need to restore.
+
+The key name and key wrap algorithm are stored in plain text in the encrypted document's header, so you can find data that still uses the old key without decrypting it.
 
 ## Next steps
 [Cryptography component specs]({{% ref supported-cryptography %}})
