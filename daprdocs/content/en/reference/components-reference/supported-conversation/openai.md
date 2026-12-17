@@ -55,7 +55,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 The component maps the request-level `reasoningEffort` values `low`, `medium`, and `high` to OpenAI's reasoning effort, with both Chat Completions and the Responses API. It ignores any other value, such as `minimal`, and logs a warning. See [Reasoning]({{% ref "conversation_api.md#reasoning" %}}) in the API reference.
 
-The model's reasoning comes back in `message.reasoning` when the endpoint returns it: from Chat Completions, when an OpenAI-compatible endpoint returns `reasoning_content`; from the Responses API, when `reasoningSummary` is set.
+The model's reasoning comes back in `message.reasoning` when the endpoint returns it: from Chat Completions, when an OpenAI-compatible endpoint returns `reasoning_content`, or `reasoning` as Ollama does; from the Responses API, when `reasoningSummary` is set.
+
+Reasoning sent back on an `ofAssistant` message goes to Chat Completions as `reasoning_content`, the field DeepSeek-style servers and Ollama read. OpenAI's own Chat Completions returns no reasoning, so there is none to send back there. With `useResponsesAPI`, reasoning sent back is dropped.
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
