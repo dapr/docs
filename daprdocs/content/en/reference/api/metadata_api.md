@@ -154,7 +154,7 @@ healthThreshold | integer | Max number of failed health probes before the app is
 
 Name            | Type   | Description
 ----            | ----   | -----------
-connected_addresses | string[] | List of strings representing the addresses of the conntected scheduler hosts.
+connected_addresses | string[] | List of strings representing the addresses of the connected scheduler hosts.
 
 <a id="metadataapiresponseworkflows"></a>**Metadata API Response Workflows**
 

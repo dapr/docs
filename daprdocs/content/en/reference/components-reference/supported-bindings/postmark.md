@@ -41,7 +41,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `accountToken` | Y | Output |  The Postmark account token, this should be considered a secret value | `"account token"` |
 | `serverToken` | Y | Output  | The Postmark server token, this should be considered a secret value | `"server token"` |
-| `emailFrom` | N | Output | If set this specifies the 'from' email address of the email message | `"me@exmaple.com"` |
+| `emailFrom` | N | Output | If set this specifies the 'from' email address of the email message | `"me@example.com"` |
 | `emailTo` | N | Output | If set this specifies the 'to' email address of the email message | `"me@example.com"` |
 | `emailCc` | N | Output | If set this specifies the 'cc' email address of the email message | `"me@example.com"` |
 | `emailBcc` | N | Output | If set this specifies the 'bcc' email address of the email message | `"me@example.com"` |
