@@ -50,4 +50,4 @@ main h1, main h2, main h3, main h4, main h5, main h6 { scroll-margin-top: 4.5rem
 .td-content h6[id]::before { content: none; }
 
 h1,h2,h3,h4,h5,h6,.td-content h1,.td-content h2,.td-content h3 { font-family: var(--font-head); letter-spacing:-0.015em; text-wrap:balance; }
-code,pre,kbd,samp { font-family: var(--font-mono); }
+code,pre,kbd,samp { font-family: var(--font-mono); font-variant-ligatures: none; }
