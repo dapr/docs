@@ -42,8 +42,10 @@ Install Redis into your cluster:
 ```bash
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
-helm install redis bitnami/redis --set image.tag=6.2
+helm install redis bitnami/redis
 ```
+
+The chart's default Redis image supports both `amd64` and `arm64`, so the same command works on ARM64 nodes, such as Apple silicon or AWS Graviton.
 
 For Dapr's Pub/sub functionality, you'll need at least Redis version 5. For state store, you can use a lower version. 
 Note that adding `--set architecture=standalone` to the `install` command creates a single replica Redis setup, which can save memory and resources if you are working in a local environment. 
