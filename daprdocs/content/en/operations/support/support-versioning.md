@@ -62,7 +62,7 @@ Note: Components have a production usage lifecycle status: Alpha, Beta and Stabl
 * List of [secret store components]({{% ref supported-secret-stores.md %}})
 * List of [configuration store components]({{% ref supported-configuration-stores.md %}})
 * List of [lock components]({{% ref supported-locks.md %}})
-* List of [crytpography components]({{% ref supported-cryptography.md %}})
+* List of [cryptography components]({{% ref supported-cryptography.md %}})
 * List of [middleware components]({{% ref supported-middleware.md %}})
 
 For more information on component versioning  read [Version 2 and beyond of a component](https://github.com/dapr/components-contrib/blob/master/docs/developing-component.md#version-2-and-beyond-of-a-component)
