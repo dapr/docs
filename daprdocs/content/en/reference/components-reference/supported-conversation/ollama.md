@@ -56,6 +56,12 @@ spec:
     value: 'http://localhost:11434/v1' # ollama endpoint
 ```
 
+## Reasoning
+
+With a model that reasons before answering, such as `glm-5.3:cloud`, the component returns the model's reasoning in the choice's `message.reasoning`, separate from `content`. Reasoning sent back on an `ofAssistant` message goes to the model in the `reasoning` field of the assistant message, which Ollama reads. The component ignores the request-level `reasoningEffort` and logs a warning. See [Reasoning]({{% ref "conversation_api.md#reasoning" %}}) in the API reference.
+
+The OpenAI component pointed at Ollama, as in the example above, also returns and sends back the reasoning. See the [OpenAI component]({{% ref "openai.md#reasoning" %}}).
+
 ## Related links
 
 - [Conversation API overview]({{< ref conversation-overview.md >}})
