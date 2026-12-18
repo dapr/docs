@@ -156,13 +156,19 @@ The same optional `message` field is supported on bulk subscribe entry statuses.
 | Payload type | Where the detail is attached |
 | --- | --- |
 | CloudEvents (structured) | `errordetails` CloudEvent extension on the event body |
-| CloudEvents (binary mode) | `ce_errordetails` publish metadata |
+| CloudEvents (binary mode, `application/octet-stream` payload) | `ce_errordetails` publish metadata |
 | Raw payload (`rawPayload: true`) | `errordetails` publish metadata (for example, a Kafka record header) |
 | Non-CloudEvent JSON | `errordetails` publish metadata (the body is left unchanged) |
 
+Binary-mode CloudEvents whose data is JSON use the content type `application/json`, so they take the non-CloudEvent JSON path and receive `errordetails`. The `ce_errordetails` key contains an underscore, so a proxy such as nginx or gunicorn can drop it before it reaches an HTTP app. For a gRPC dead letter subscriber, Dapr rebuilds the CloudEvent from the `ce_` headers and sends the value as the `errordetails` extension.
+
 If the detail exceeds `deadLetterErrorDetailsMaxLen` (or the 8 KiB metadata-path cap), Dapr truncates it and appends `...[truncated]`.
 
-Metadata and header values (`errordetails`, `ce_errordetails`) are escaped to printable ASCII with Go's `strconv.QuoteToASCII` so they are safe as broker headers, HTTP headers, and gRPC metadata. Decode them with `strconv.Unquote` (wrap the value in double quotes first) or an equivalent unescaper before displaying or logging the original text. The CloudEvent `errordetails` extension is a normal JSON string and does not need this decoding step.
+If the dead letter publish with details fails, Dapr logs a warning and publishes the message once more without details. Dapr does not do this when the failure is a timeout, an open circuit breaker, an unknown pub/sub component, or a publish to a topic the app is not allowed to use. The publish with details gets half of the 30-second dead letter publish deadline. If it used up that half, Dapr still sends the message without details, so the dead letter topic can receive both copies. For bulk subscriptions, Dapr publishes again only the entries the broker rejected, without details, and entries published on the first attempt keep their details. A dead letter message can therefore arrive without `errordetails` even when the feature is enabled and the app returned a `message`. Look for the warning in the sidecar log to find out why.
+
+Metadata and header values (`errordetails`, `ce_errordetails`) are escaped to printable ASCII with Go's `strconv.QuoteToASCII` so they are safe as broker headers, HTTP headers, and gRPC metadata. The value has no surrounding quotes. Decode it before displaying or logging the original text: in Go, wrap the value in double quotes and pass it to `strconv.Unquote`; in Python, use `value.encode("ascii").decode("unicode_escape")`. A JSON parser does not decode it correctly, because Go escapes such as `\U0001f600`, `\a`, and `\x00` are not valid JSON. If the Kafka component sets `escapeHeaders: true`, URL-decode the value first (see [Kafka header escaping]({{% ref "setup-apache-kafka.md#receiving-message-headers-with-special-characters" %}})).
+
+The `errordetails` extension on a structured CloudEvent holds the original text and needs no decoding. When a gRPC dead letter subscriber receives a binary-mode message, the extension is rebuilt from `ce_errordetails`, so its value is escaped and needs the decoding step above.
 
 The metadata key name deliberately avoids underscores. Proxies such as nginx and gunicorn drop request headers whose names contain `_` by default; `errordetails` still reaches the dead-letter subscriber in those environments.
 
