@@ -164,15 +164,22 @@ try (DaprClient client = (new DaprClientBuilder()).build()) {
 To use optimistic concurrency, pass the ETag you read with the state. If the ETag doesn't match the stored one, Dapr rejects the write and the SDK throws a `DaprException` whose error code is `ABORTED`:
 
 ```java
-State<MyClass> current = client.getState(STATE_STORE_NAME, FIRST_KEY_NAME, MyClass.class).block();
-try {
-  client.saveState(STATE_STORE_NAME, FIRST_KEY_NAME, current.getEtag(), myClass, null).block();
-} catch (DaprException exception) {
-  if (!"ABORTED".equals(exception.getErrorCode())) {
-    throw exception;
+import io.dapr.client.DaprClient;
+import io.dapr.client.DaprClientBuilder;
+import io.dapr.client.domain.State;
+import io.dapr.exceptions.DaprException;
+
+try (DaprClient client = (new DaprClientBuilder()).build()) {
+  State<MyClass> current = client.getState(STATE_STORE_NAME, FIRST_KEY_NAME, MyClass.class).block();
+  try {
+    client.saveState(STATE_STORE_NAME, FIRST_KEY_NAME, current.getEtag(), myClass, null).block();
+  } catch (DaprException exception) {
+    if (!"ABORTED".equals(exception.getErrorCode())) {
+      throw exception;
+    }
+    // ETag mismatch: another writer changed the key. Read it again, compute the new value
+    // from the state you just read, and retry with the new ETag. Don't resend myClass unchanged.
   }
-  // ETag mismatch: another writer changed the key. Read it again, compute the new value
-  // from the state you just read, and retry with the new ETag. Don't resend myClass unchanged.
 }
 ```
 
