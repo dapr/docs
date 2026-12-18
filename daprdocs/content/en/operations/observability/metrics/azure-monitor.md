@@ -6,51 +6,63 @@ weight: 7000
 description: "Enable Dapr metrics and logs with Azure Monitor for Azure Kubernetes Service (AKS)"
 ---
 
+Azure Monitor collects Dapr metrics with [Azure Monitor managed service for Prometheus](https://learn.microsoft.com/azure/azure-monitor/metrics/prometheus-metrics-overview) (Managed Prometheus), which stores them in an Azure Monitor workspace. Logs are collected by [Container insights](https://learn.microsoft.com/azure/azure-monitor/containers/container-insights-overview) into a Log Analytics workspace.
+
+{{% alert title="Note" color="primary" %}}
+Earlier versions of this guide sent Prometheus metrics to a Log Analytics workspace with the `container-azm-ms-agentconfig` config map. Azure Monitor now recommends Managed Prometheus for Prometheus metrics. See [Enable monitoring for Kubernetes clusters](https://learn.microsoft.com/azure/azure-monitor/containers/kubernetes-monitoring-enable).
+{{% /alert %}}
+
 ## Prerequisites
 
-- [Azure Kubernetes Service](https://docs.microsoft.com/azure/aks/)
-- [Enable Azure Monitor For containers in AKS](https://docs.microsoft.com/azure/azure-monitor/insights/container-insights-overview)
+- [Azure Kubernetes Service](https://learn.microsoft.com/azure/aks/)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
 - [Helm 3](https://helm.sh/)
 
-## Enable Prometheus metric scrape using config map
+## Enable Managed Prometheus and Container insights
 
-1. Make sure that Azure Monitor Agents (AMA) are running.
+1. Enable Managed Prometheus on your AKS cluster. This creates a default Azure Monitor workspace, or you can pass `--azure-monitor-workspace-resource-id` to use an existing one. To view the metrics in Grafana, also pass `--grafana-resource-id` to link an Azure Managed Grafana workspace.
 
    ```bash
-   $ kubectl get pods -n kube-system
-   NAME                                                  READY   STATUS    RESTARTS   AGE
-   ...
-   ama-logs-48kpv                                        2/2     Running   0          2d13h
-   ama-logs-mx24c                                        2/2     Running   0          2d13h
-   ama-logs-rs-f9bbb9898-vbt6k                           1/1     Running   0          30h
-   ama-logs-sm2mz                                        2/2     Running   0          2d13h
-   ama-logs-z7p4c                                        2/2     Running   0          2d13h
-   ...
+   az aks update --enable-azure-monitor-metrics --name <cluster-name> --resource-group <cluster-resource-group>
    ```
 
-1. Apply config map to enable Prometheus metrics endpoint scrape.
+1. Enable Container insights to collect logs.
 
-  You can use [azm-config-map.yaml](/docs/azm-config-map.yaml) to enable Prometheus metrics endpoint scrape.
+   ```bash
+   az aks enable-addons --addon monitoring --name <cluster-name> --resource-group <cluster-resource-group>
+   ```
 
-  If you installed Dapr to a different namespace, you need to change the `monitor_kubernetes_pod_namespaces` array values. For example:
+1. Make sure that the Azure Monitor metrics agents are running.
+
+   ```bash
+   $ kubectl get pods -n kube-system | grep ama-metrics
+   ama-metrics-5f8b9c6d4-x7k2p                           2/2     Running   0          2d13h
+   ama-metrics-ksm-6d8f7b9c5-q4w8z                       1/1     Running   0          2d13h
+   ama-metrics-node-8xk2m                                2/2     Running   0          2d13h
+   ama-metrics-node-r9p4t                                2/2     Running   0          2d13h
+   ama-metrics-operator-targets-7c9d8f6b5-m2n4v          2/2     Running   0          2d13h
+   ```
+
+## Scrape Dapr metrics with pod annotations
+
+By default, Managed Prometheus does not scrape application pods. Turn on annotation-based scraping for the namespaces that run Dapr: pods there that have the `prometheus.io/scrape: "true"` annotation are scraped.
+
+1. Download the [`ama-metrics-settings-configmap` template](https://aka.ms/azureprometheus-addon-settings-configmap) and set `podannotationnamespaceregex` to the Dapr control plane namespace and your application namespaces. For example:
 
    ```yaml
    ...
-     prometheus-data-collection-settings: |-
-       [prometheus_data_collection_settings.cluster]
-           interval = "1m"
-           monitor_kubernetes_pods = true
-           monitor_kubernetes_pods_namespaces = ["dapr-system", "default"]
-       [prometheus_data_collection_settings.node]
-           interval = "1m"
+   pod-annotation-based-scraping: |-
+     podannotationnamespaceregex = "dapr-system|default"
    ...
    ```
 
-  Apply config map:
+   If you installed Dapr to a different namespace, change the regular expression to match it. Avoid broad patterns such as `.*`: scraping many namespaces can produce a very large volume of metrics.
+
+1. Apply the config map:
 
    ```bash
-   kubectl apply -f ./azm-config.map.yaml
+   kubectl apply -f ./ama-metrics-settings-configmap.yaml
    ```
 
 ## Install Dapr with JSON formatted logs
@@ -63,7 +75,7 @@ description: "Enable Dapr metrics and logs with Azure Monitor for Azure Kubernet
 
 1. Enable JSON formatted log in Dapr sidecar and add Prometheus annotations.
 
-  > Note: The Azure Monitor Agents (AMA) only sends the metrics if the Prometheus annotations are set.
+  > Note: Managed Prometheus only scrapes the pods that have the Prometheus annotations.
 
   Add `dapr.io/log-as-json: "true"` annotation to your deployment yaml.
 
@@ -99,7 +111,7 @@ description: "Enable Dapr metrics and logs with Azure Monitor for Azure Kubernet
 
 ## Search metrics and logs with Azure Monitor
 
-1. Go to Azure Monitor in the Azure portal. 
+1. Go to your AKS cluster's **Logs** in the Azure portal.
 
 1. Search Dapr **Logs**. 
 
@@ -115,20 +127,17 @@ description: "Enable Dapr metrics and logs with Azure Monitor for Azure Kubernet
 
 1. Search **Metrics**.
 
-  This query, queries `process_resident_memory_bytes` Prometheus metrics for Dapr system processes and renders timecharts.
+  Query Dapr metrics with PromQL in Azure Managed Grafana, using the Azure Monitor workspace as the data source. See [Connect Grafana to an Azure Monitor workspace](https://learn.microsoft.com/azure/managed-grafana/how-to-connect-azure-monitor-workspace).
+
+  This query shows the resident memory of each pod in the Dapr control plane namespace:
 
    ```
-   InsightsMetrics
-   | where Namespace == "prometheus" and Name == "process_resident_memory_bytes"
-   | extend tags=parse_json(Tags)
-   | project TimeGenerated, Name, Val, app=tostring(tags['app'])
-   | summarize memInBytes=percentile(Val, 99) by bin(TimeGenerated, 1m), app
-   | where app startswith "dapr-"
-   | render timechart
+   sum by (pod) (process_resident_memory_bytes{namespace="dapr-system"})
    ```
 
 ## References
 
-- [Configure scraping of Prometheus metrics with Azure Monitor for containers](https://docs.microsoft.com/azure/azure-monitor/insights/container-insights-prometheus-integration)
-- [Configure agent data collection for Azure Monitor for containers](https://docs.microsoft.com/azure/azure-monitor/insights/container-insights-agent-config)
-- [Azure Monitor Query](https://docs.microsoft.com/azure/azure-monitor/log-query/query-language)
+- [Enable monitoring for Kubernetes clusters](https://learn.microsoft.com/azure/azure-monitor/containers/kubernetes-monitoring-enable)
+- [Customize scraping of Prometheus metrics in Azure Monitor managed service for Prometheus](https://learn.microsoft.com/azure/azure-monitor/containers/prometheus-metrics-scrape-configuration)
+- [Azure Monitor workspace overview](https://learn.microsoft.com/azure/azure-monitor/metrics/azure-monitor-workspace-overview)
+- [Log queries in Azure Monitor](https://learn.microsoft.com/azure/azure-monitor/logs/log-query-overview)
