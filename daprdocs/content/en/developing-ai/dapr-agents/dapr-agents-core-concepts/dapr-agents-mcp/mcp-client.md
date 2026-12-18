@@ -1,13 +1,13 @@
 ---
 type: docs
 title: "MCPClient (deprecated)"
-linkTitle: "MCPClient (Deprecated)"
+linkTitle: "MCPClient (deprecated)"
 weight: 30
 description: "Learn what the deprecated MCPClient does and how to move to DaprMCPClient"
 ---
 
 {{% alert title="Deprecated" color="warning" %}}
-`MCPClient` is deprecated and shows a `DeprecationWarning` when you create it. Use [tool discovery]({{% ref mcp-tool-discovery.md %}}) or [DaprMCPClient]({{% ref dapr-mcp-client.md %}}) instead.
+`MCPClient` is deprecated and shows a `DeprecationWarning` when you create it. Use [MCPServer auto-discovery]({{% ref mcpserver-auto-discovery.md %}}) or [DaprMCPClient]({{% ref dapr-mcp-client.md %}}) instead.
 {{% /alert %}}
 
 `MCPClient` connects to an MCP server directly from the agent process, without
@@ -93,5 +93,5 @@ asyncio.run(main())
 1. Run your app with `dapr run --resources-path`, pointing at the folder that
    contains the resource.
 1. Remove the `MCPClient` code. Either let the agent load the tools through
-   [tool discovery]({{% ref mcp-tool-discovery.md %}}), or load them with
+   [MCPServer auto-discovery]({{% ref mcpserver-auto-discovery.md %}}), or load them with
    [DaprMCPClient]({{% ref dapr-mcp-client.md %}}).

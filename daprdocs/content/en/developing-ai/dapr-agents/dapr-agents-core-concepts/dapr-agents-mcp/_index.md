@@ -16,7 +16,7 @@ There are two ways to load MCP tools into an agent:
 
 | Approach | When to use it |
 |----------|----------------|
-| [Tool discovery]({{% ref mcp-tool-discovery.md %}}) | The default. A `DurableAgent` loads tools from every `MCPServer` resource the sidecar has loaded. You don't write any client code. |
+| [MCPServer auto-discovery]({{% ref mcpserver-auto-discovery.md %}}) | The default. A `DurableAgent` loads tools from every `MCPServer` resource the sidecar has loaded. You don't write any client code. |
 | [DaprMCPClient]({{% ref dapr-mcp-client.md %}}) | You want to choose which servers to connect to, or build the agent's tool list yourself. |
 
 The older [MCPClient]({{% ref mcp-client.md %}}) connects to MCP servers directly from the agent process and is deprecated.

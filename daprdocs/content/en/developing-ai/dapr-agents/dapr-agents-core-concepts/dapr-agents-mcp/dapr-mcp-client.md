@@ -6,7 +6,7 @@ weight: 20
 description: "Connect to MCPServer resources yourself and pass their tools to an agent"
 ---
 
-`DaprMCPClient` lets you connect to `MCPServer` resources yourself instead of relying on [tool discovery]({{% ref mcp-tool-discovery.md %}}). Use it when you want to choose which servers an agent connects to, or build the agent's tool list yourself.
+`DaprMCPClient` lets you connect to `MCPServer` resources yourself instead of relying on [MCPServer auto-discovery]({{% ref mcpserver-auto-discovery.md %}}). Use it when you want to choose which servers an agent connects to, or build the agent's tool list yourself.
 
 `DaprMCPClient` is part of the Dapr Python SDK (`pip install "dapr[workflow]"`, v1.19 or later), not Dapr Agents. It doesn't open a connection to the MCP server. Instead, it asks the Dapr sidecar to run Dapr's built-in MCP workflows, so the sidecar handles retries, timeouts, and authentication.
 
@@ -40,7 +40,7 @@ for tool in client.get_all_tools():
 
 {{< /tabpane >}}
 
-`connect()` takes the name of an `MCPServer` resource (its `metadata.name`), asks the sidecar for that server's tool list, and keeps the result. It raises a `RuntimeError` if the request fails or doesn't finish in time. In async code, `connect()` is a coroutine you `await`.
+`connect()` takes the name of an `MCPServer` resource (its `metadata.name`), invokes the sidecar's `dapr.internal.mcp.<server>.ListTools` workflow, and caches the result. If tool discovery fails or times out, `connect()` raises an exception. In async code, `connect()` is a coroutine you `await`.
 
 | Method | Returns |
 |--------|---------|
@@ -61,7 +61,7 @@ The constructor takes these keyword arguments:
 
 The client returns `MCPToolDef` objects, which don't depend on any agent framework. Convert them with `mcp_tool_def_to_workflow_tool` and pass them to the agent.
 
-Also pass `AgentMCPConfig(enabled=False)`. Otherwise [tool discovery]({{% ref mcp-tool-discovery.md %}}) still runs and adds the tools from every `MCPServer` resource, not only the ones you picked.
+Also pass `AgentMCPConfig(enabled=False)`. Otherwise [MCPServer auto-discovery]({{% ref mcpserver-auto-discovery.md %}}) still runs and adds the tools from every `MCPServer` resource, not only the ones you picked.
 
 ```python
 from dapr.ext.workflow import DaprMCPClient
