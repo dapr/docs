@@ -65,11 +65,11 @@ An effort is underway to enrich all gRPC error responses according to the [Riche
 | --------------------------------------- | --------------------------------------- | ----------------------------------------- |
 | `ERR_STATE_TRANSACTION`                 | `ERR_STATE_TRANSACTION`                 | Error in state transaction                |
 | `ERR_STATE_SAVE`                        | `ERR_STATE_SAVE`                        | Error saving state                        |
-| `ERR_STATE_GET`                         |                                         | Error getting state                       |
+| `ERR_STATE_GET`                         | `ERR_STATE_GET`                         | Error getting state                       |
 | `ERR_STATE_DELETE`                      | `ERR_STATE_DELETE`                      | Error deleting state                      |
-| `ERR_STATE_BULK_DELETE`                 |                                         | Error deleting state in bulk              |
+| `ERR_STATE_BULK_DELETE`                 | `ERR_STATE_BULK_DELETE`                 | Error deleting state in bulk              |
 | `ERR_STATE_BULK_GET`                    |                                         | Error getting state in bulk               |
-| `ERR_NOT_SUPPORTED_STATE_OPERATION`     |                                         | Operation not supported in transaction    |
+| `ERR_NOT_SUPPORTED_STATE_OPERATION`     | `ERR_NOT_SUPPORTED_STATE_OPERATION`     | Operation not supported in transaction    |
 | `ERR_STATE_QUERY`                       | `DAPR_STATE_QUERY_FAILED`               | Error querying state                      |
 | `ERR_STATE_STORE_NOT_FOUND`             | `DAPR_STATE_NOT_FOUND`                  | State store not found                     |
 | `ERR_STATE_STORE_NOT_CONFIGURED`        | `DAPR_STATE_NOT_CONFIGURED`             | State store not configured                |
@@ -78,7 +78,7 @@ An effort is underway to enrich all gRPC error responses according to the [Riche
 | `ERR_STATE_STORE_TOO_MANY_TRANSACTIONS` | `DAPR_STATE_TOO_MANY_TRANSACTIONS`      | Too many operations per transaction       |
 | `ERR_MALFORMED_REQUEST`                 | `DAPR_STATE_ILLEGAL_KEY`                | Invalid key                               |
 
-An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE` with HTTP `409` or gRPC `ABORTED`. See [Handling ETag conflicts]({{% ref "state_api.md#handling-etag-conflicts" %}}).
+An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE` with HTTP `409` or gRPC `ABORTED`. A bulk delete over gRPC returns `ERR_STATE_BULK_DELETE` with `ABORTED`. See [Handling ETag conflicts]({{% ref "state_api.md#handling-etag-conflicts" %}}).
 
 
 ### Configuration API

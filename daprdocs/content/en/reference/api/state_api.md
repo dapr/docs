@@ -596,6 +596,7 @@ Operation | HTTP status | gRPC status | Error code
 --------- | ----------- | ----------- | ----------
 Save state | `409 Conflict` | `ABORTED` | `ERR_STATE_SAVE`
 Delete state | `409 Conflict` | `ABORTED` | `ERR_STATE_DELETE`
+Bulk delete state (gRPC `DeleteBulkState`) | Not available over HTTP | `ABORTED` | `ERR_STATE_BULK_DELETE`
 State transaction | `500 Internal Server Error` | `INTERNAL` | `ERR_STATE_TRANSACTION`
 
 - Over HTTP, the error code is in the `errorCode` field of the response body.
