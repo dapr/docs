@@ -93,6 +93,13 @@ Each subscriber queue is FIFO. To receive messages strictly in the order they we
 To set DaprMQ metadata when publishing a message, set the query parameters on the HTTP request or the gRPC metadata as documented [here]({{% ref "pubsub_api.md#metadata" %}}).
 
 - `metadata.priority`: a non-negative integer. Lower values are delivered first; `0` is a fast lane ahead of all other messages. Default: `1`
+- `metadata.deliverAt`: an RFC 3339 time, for example `2026-11-10T09:00:00Z`. The message is published no sooner than this time, normally within about a second after it, and until then no subscriber can receive it. URL-encode it in a query parameter (a `+` offset as `%2B`). An invalid value fails the publish. In a bulk publish, if any entry has a future `deliverAt`, all the entries are held and published together, so entries without one arrive about a second later. A message scheduled this way can't be cancelled: Dapr's publish response doesn't return the schedule id that DaprMQ's cancel API needs. Default: delivered at once
+
+```bash
+curl -X POST "http://localhost:3500/v1.0/publish/daprmq-pubsub/orders?metadata.deliverAt=2026-11-10T09:00:00Z" \
+  -H "Content-Type: application/json" \
+  -d '{"orderId": 42}'
+```
 
 ### Receiving a message with metadata
 
