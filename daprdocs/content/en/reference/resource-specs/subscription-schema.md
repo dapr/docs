@@ -71,9 +71,9 @@ spec:
   deadLetterTopic: <REPLACE-WITH-DEAD-LETTER-TOPIC-NAME> # Optional
   metadata: <REPLACE-WITH-METADATA-OBJECT> # Optional
   bulkSubscribe: # Optional
-  - enabled: <REPLACE-WITH-BOOLEAN-VALUE>
-  - maxMessagesCount: <REPLACE-WITH-VALUE>
-  - maxAwaitDurationMs: <REPLACE-WITH-VALUE>
+    enabled: <REPLACE-WITH-BOOLEAN-VALUE>
+    maxMessagesCount: <REPLACE-WITH-VALUE>
+    maxAwaitDurationMs: <REPLACE-WITH-VALUE>
 scopes:
 - <REPLACE-WITH-SCOPED-APPIDS>
 ```
@@ -85,9 +85,9 @@ scopes:
 | topic | Y | The name of the topic to which your component subscribes. | `orders` |
 | route | Y | The endpoint to which all topic messages are sent. | `/checkout` |
 | pubsubname | N | The name of your pub/sub component. | `pubsub` |
-| deadlettertopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
+| deadLetterTopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
 | metadata | N | Set subscribe metadata. | `{"key": "value"}` |
-| bulksubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
+| bulkSubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
 
 ## Related links
 - [Learn more about the declarative subscription method]({{% ref "subscription-methods.md#declarative-subscriptions" %}})

@@ -30,7 +30,7 @@ With the `apps` target, you can apply `retry`, `timeout`, and `circuitBreaker` p
 Example of policies to a target app with the `app-id` "appB":
 
 ```yaml
-specs:
+spec:
   targets:
     apps:
       appB: # app-id of the target service

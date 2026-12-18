@@ -19,7 +19,6 @@ apiVersion: dapr.io/v1alpha1
 kind: Resiliency
 metadata:
   name: <REPLACE-WITH-RESOURCE-NAME>
-version: v1alpha1
 scopes:
   - <REPLACE-WITH-SCOPED-APPIDS>
 spec:
@@ -40,7 +39,7 @@ spec:
         maxRequests: <REPLACE-WITH-VALUE>
         timeout: <REPLACE-WITH-VALUE> 
         trip: <REPLACE-WITH-CONSECUTIVE-FAILURE-VALUE>
-targets: # Required
+  targets: # Required
     apps:
       appID: # Replace with scoped app ID
         timeout: <REPLACE-WITH-TIMEOUT-NAME>
