@@ -218,7 +218,7 @@ namespace CheckoutService.Controllers;
 [ApiController]
 public sealed class CheckoutServiceController : ControllerBase
 {
-    //Subscribe to a topic called "orders" from the "order-pub-sub" compoennt 
+    //Subscribe to a topic called "orders" from the "order-pub-sub" component 
     [Topic("order-pub-sub", "orders")]
     [HttpPost("checkout")]
     public void GetCheckout([FromBody] int orderId)
@@ -332,7 +332,7 @@ func main() {
 		log.Fatalf("error adding topic subscription: %v", err)
 	}
 	if err := s.Start(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("error listenning: %v", err)
+		log.Fatalf("error listening: %v", err)
 	}
 }
 

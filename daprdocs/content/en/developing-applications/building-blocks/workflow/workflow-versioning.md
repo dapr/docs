@@ -32,7 +32,7 @@ addressed. See the specific reasons for getting stalled in the each of the versi
 
 ### What Does Versioning Solve?
 To best understand how versioning works and how to use it effectively, it helps to first understand what it's
-solving and why versioning is necesssary at all. Workflows are required to be deterministic meaning that every time they are run, they produce precisely the same output as the last time.
+solving and why versioning is necessary at all. Workflows are required to be deterministic meaning that every time they are run, they produce precisely the same output as the last time.
 
 This is a key concept because Dapr Workflows are implemented to use an event sourcing approach to persist the
 workflow state. As activities and child workflows are executed within the workflow, Dapr is maintaining a history that
@@ -70,7 +70,7 @@ instance. If so, ths `SendSMS` activity is executed; otherwise, it falls back to
 ```csharp
 public sealed class MyWorkflow : Workflow<string, object?>
 {
-    public overrride async Task<object?> RunAsync(WorkflowContext context, string input)
+    public override async Task<object?> RunAsync(WorkflowContext context, string input)
     {
         // ...
         if (context.IsPatched("use-sms"))

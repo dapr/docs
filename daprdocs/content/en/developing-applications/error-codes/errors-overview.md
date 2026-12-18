@@ -44,12 +44,12 @@ An error returned for a state store not found might look like the following:
 The returned error includes:
 - The error code: `ERR_STATE_STORE_NOT_FOUND`
 - The error message describing the issue: `state store <name> is not found`
-- The app ID in which the error is occuring: `nodeapp`
+- The app ID in which the error is occurring: `nodeapp`
 - The reason for the error: `DAPR_STATE_NOT_FOUND`
 
 ## Dapr error code metrics
 
-Metrics help you see when exactly errors are occuring from within the runtime. Error code metrics are collected using the `error_code_total` endpoint. This endpoint is disabled by default. You can [enable it using the `recordErrorCodes` field in your configuration file]({{% ref "metrics-overview.md#configuring-metrics-for-error-codes" %}}). 
+Metrics help you see when exactly errors are occurring from within the runtime. Error code metrics are collected using the `error_code_total` endpoint. This endpoint is disabled by default. You can [enable it using the `recordErrorCodes` field in your configuration file]({{% ref "metrics-overview.md#configuring-metrics-for-error-codes" %}}). 
 
 ## Demo
 
