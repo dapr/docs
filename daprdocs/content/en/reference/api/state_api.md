@@ -601,7 +601,7 @@ State transaction | `500 Internal Server Error` | `INTERNAL` | `ERR_STATE_TRANSA
 
 - Over HTTP, the error code is in the `errorCode` field of the response body.
 - Over gRPC, the error code is in the `reason` field of the `google.rpc.ErrorInfo` error detail. See [Handling gRPC error codes]({{% ref grpc-error-codes.md %}}).
-- An ETag that the state store can't parse returns `400 Bad Request` over HTTP and `INVALID_ARGUMENT` over gRPC.
+- In a save or delete request, an ETag that the state store can't parse returns `400 Bad Request` over HTTP and `INVALID_ARGUMENT` over gRPC.
 - A state transaction doesn't return a distinct status for an ETag mismatch. Your application can't tell it apart from other transaction failures by status code alone.
 - With `first-write` concurrency and no ETag, a write to a key that already exists fails. Some state stores report this as an ETag mismatch and others as a generic save error (`500` or `INTERNAL`). To detect a lost first write reliably, also handle the generic save error.
 
