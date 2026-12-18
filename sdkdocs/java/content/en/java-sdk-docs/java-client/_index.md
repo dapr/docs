@@ -40,10 +40,11 @@ Example of handling the DaprException and consuming the error details when using
       try {
         client.publishEvent("unknown_pubsub", "mytopic", "mydata").block();
       } catch (DaprException exception) {
+        // For gRPC calls, the error code is the gRPC status name, for example `NOT_FOUND` or `ABORTED`.
         System.out.println("Dapr exception's error code: " + exception.getErrorCode());
         System.out.println("Dapr exception's message: " + exception.getMessage());
-        // DaprException now contains `getStatusDetails()` to include more details about the error from Dapr runtime.
-        System.out.println("Dapr exception's reason: " + exception.getStatusDetails().get(
+        // Dapr's own error code, for example `ERR_STATE_SAVE`, is the reason of the `ErrorInfo` detail.
+        System.out.println("Dapr exception's reason: " + exception.getErrorDetails().get(
         DaprErrorDetails.ErrorDetailType.ERROR_INFO,
             "reason",
         TypeRef.STRING));
@@ -160,6 +161,29 @@ try (DaprClient client = (new DaprClientBuilder()).build()) {
 }
 ```
 
+To use optimistic concurrency, pass the ETag you read with the state. If the ETag doesn't match the stored one, Dapr rejects the write and the SDK throws a `DaprException` whose error code is `ABORTED`:
+
+```java
+import io.dapr.client.DaprClient;
+import io.dapr.client.DaprClientBuilder;
+import io.dapr.client.domain.State;
+import io.dapr.exceptions.DaprException;
+
+try (DaprClient client = (new DaprClientBuilder()).build()) {
+  State<MyClass> current = client.getState(STATE_STORE_NAME, FIRST_KEY_NAME, MyClass.class).block();
+  try {
+    client.saveState(STATE_STORE_NAME, FIRST_KEY_NAME, current.getEtag(), myClass, null).block();
+  } catch (DaprException exception) {
+    if (!"ABORTED".equals(exception.getErrorCode())) {
+      throw exception;
+    }
+    // ETag mismatch: another writer changed the key. Read it again, compute the new value
+    // from the state you just read, and retry with the new ETag. Don't resend myClass unchanged.
+  }
+}
+```
+
+- To learn how ETag conflicts are reported for each operation, see [Handling ETag conflicts]({{% ref "state_api.md#handling-etag-conflicts" %}}).
 - For a full list of state operations visit [How-To: Get & save state]({{% ref howto-get-save-state.md %}}).
 - Visit [Java SDK examples](https://github.com/dapr/java-sdk/tree/master/examples/src/main/java/io/dapr/examples/state) for code samples and instructions to try out state management
 
