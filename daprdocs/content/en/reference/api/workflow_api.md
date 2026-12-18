@@ -11,10 +11,9 @@ Dapr provides users with the ability to interact with workflows through its buil
 To interact with the workflow engine, see [how to author]{{% ref howto-author-workflow.md %}} and [manage workflows]({{% ref howto-manage-workflow.md %}}).
 
 
-# HTTP API reference (Deprecated)
+# HTTP API reference
 
 Below is the reference for the Dapr Workflow API.
-This API is deprecated and will eventually be removed.
 
 ## Start workflow request
 
