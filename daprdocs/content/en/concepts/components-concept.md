@@ -157,5 +157,5 @@ Dapr allows custom [middleware]({{% ref "middleware" %}}) to be plugged into the
 - [Middleware implementations](https://github.com/dapr/components-contrib/tree/master/middleware)
 
 {{% alert title="Note" color="primary" %}} 
-Since pluggable components are not required to be written in Go, they follow a different implementation process than built-in Dapr components. For more information on developing built-in components, read [developing new components](https://github.com/dapr/components-contrib/blob/master/docs/developing-component).
+Since pluggable components are not required to be written in Go, they follow a different implementation process than built-in Dapr components. For more information on developing built-in components, read [developing new components](https://github.com/dapr/components-contrib/blob/master/docs/developing-component.md).
 {{% /alert %}}

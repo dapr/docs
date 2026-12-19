@@ -135,7 +135,7 @@ Dapr automatically detects streaming HTTP requests — those using chunked trans
 
 ## Example Architecture
 
-Following the above call sequence, suppose you have the applications as described in the [Hello World tutorial](https://github.com/dapr/quickstarts/blob/master/tutorials/hello-world/README), where a python app invokes a node.js app. In such a scenario, the python app would be "App A" , and a Node.js app would be "App B".
+Following the above call sequence, suppose you have the applications as described in the [Hello World tutorial](https://github.com/dapr/quickstarts/blob/master/tutorials/hello-world/README.md), where a python app invokes a node.js app. In such a scenario, the python app would be "App A" , and a Node.js app would be "App B".
 
 The diagram below shows sequence 1-7 again on a local machine showing the API calls:
 

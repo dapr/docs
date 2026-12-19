@@ -342,4 +342,4 @@ scopes:
 - Learn more about [publishing and subscribing messages]({{% ref pubsub-overview %}})
 - List of [pub/sub components]({{% ref supported-pubsub %}})
 - Read the [API reference]({{% ref pubsub_api %}})
-- Read the .NET sample on how to [consume Kafka messages without CloudEvents](https://github.com/dapr/samples/pubsub-raw-payload)
+- Read the .NET sample on how to [consume Kafka messages without CloudEvents](https://github.com/dapr/samples/tree/master/pubsub-raw-payload)
