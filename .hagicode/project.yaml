@@ -1,0 +1,2 @@
+skillKits:
+  - hagicode-extend: { workflow: local-hub-source-fork }
