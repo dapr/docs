@@ -24,7 +24,7 @@ with no extra configuration.
 We'll show how to configure an Azure Key Vault resource against your AKS cluster. You can adapt this guide for different 
 Dapr Azure components by substituting component definitions as necessary.
 
-For this How To, we'll use this [Dapr AKS secrets sample app](https://github.com/dapr/samples/dapr-aks-workload-identity-federation).
+For this How To, we'll use this [Dapr AKS secrets sample app](https://github.com/dapr/samples/tree/master/dapr-aks-workload-identity-federation).
 
 ### Prerequisites
 
@@ -69,7 +69,7 @@ You'll notice that we have not provided any details specific to authentication i
 
 ### 4 - Deploy the test application
 
-Go to the  [workload identity federation sample application](https://github.com/dapr/samples/dapr-aks-workload-identity-federation) and prepare a build of the image.
+Go to the  [workload identity federation sample application](https://github.com/dapr/samples/tree/master/dapr-aks-workload-identity-federation) and prepare a build of the image.
 
 Make sure the image is pushed up to a registry that your AKS cluster has visibility and permission to pull from.
 

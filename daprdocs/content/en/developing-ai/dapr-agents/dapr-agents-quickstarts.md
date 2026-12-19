@@ -45,7 +45,6 @@ The [Dapr Agents examples](https://github.com/dapr/dapr-agents/tree/main/example
 |---|---|
 | [LLM Call – Dapr Chat Client](https://github.com/dapr/dapr-agents/tree/main/examples/01-llm-call-dapr) | Text generation, LLM provider swapping, resilience, and PII obfuscation via `DaprChatClient` |
 | [LLM Call – OpenAI Client](https://github.com/dapr/dapr-agents/tree/main/examples/01-llm-call-open-ai) | Chat completion, structured outputs, audio, and embeddings using the native OpenAI client. *Also available for [ElevenLabs](https://github.com/dapr/dapr-agents/tree/main/examples/01-llm-call-elevenlabs), [Hugging Face](https://github.com/dapr/dapr-agents/tree/main/examples/01-llm-call-hugging-face), and [NVIDIA](https://github.com/dapr/dapr-agents/tree/main/examples/01-llm-call-nvidia).* |
-| [Standalone Agent Tool Call](https://github.com/dapr/dapr-agents/tree/main/examples/02-standalone-agent-tool-call) | Build conversational agents with tools using `DurableAgent` with `AgentRunner.run` |
 | [Durable Agent Tool Call](https://github.com/dapr/dapr-agents/tree/main/examples/02-durable-agent-tool-call) | Upgrade to durable workflow-backed agents with `AgentRunner.run/subscribe/serve` |
 | [LLM-Based Workflows](https://github.com/dapr/dapr-agents/tree/main/examples/03-llm-based-workflows) | Deterministic multi-step workflows using LLM activities (chaining, parallelization, routing) |
 | [Agent-Based Workflows](https://github.com/dapr/dapr-agents/tree/main/examples/03-agent-based-workflows) | Orchestrate agent activities inside a Dapr Workflow |
