@@ -23,13 +23,37 @@ spec:
   metadata:
   - name: rootPath
     value: "<string>"
+  - name: fromTemp
+    value: "false"
 ```
 
 ## Spec metadata fields
 
 | Field              | Required | Binding support | Details | Example |
 |--------------------|:--------:|--------|---------|---------|
-| `rootPath` | Y | Output | The root path anchor to which files can be read / saved | `"/temp/files"` |
+| `rootPath` | Y | Output | The root path anchor to which files can be read / saved. If `fromTemp` is `true`, this must be a relative path, which is resolved inside the OS temporary directory | `"/temp/files"`, `"myapp/files"` |
+| `fromTemp` | N | Output | If `true`, `rootPath` is resolved relative to the OS temporary directory (as returned by Go's `os.TempDir()`, for example `/tmp` on Linux and macOS, `%TEMP%` on Windows). This lets the same component configuration work across operating systems. Absolute paths and paths that escape the temporary directory (such as `../files`) are rejected. Defaults to `false` | `"true"`, `"false"` |
+
+### Using the OS temporary directory
+
+To store files in the OS temporary directory in a cross-platform way (for example, when sharing a development environment or a multi-app run configuration between Linux, macOS, and Windows), set `fromTemp` to `true` and use a relative `rootPath`:
+
+```yaml
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: localstorage
+spec:
+  type: bindings.localstorage
+  version: v1
+  metadata:
+  - name: rootPath
+    value: "myapp/files"
+  - name: fromTemp
+    value: "true"
+```
+
+With this configuration, files are stored in `/tmp/myapp/files` on Linux and `%TEMP%\myapp\files` on Windows.
 
 ## Binding support
 
