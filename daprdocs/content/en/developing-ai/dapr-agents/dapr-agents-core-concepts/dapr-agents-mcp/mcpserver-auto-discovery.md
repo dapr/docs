@@ -8,7 +8,7 @@ description: "Learn how a DurableAgent loads tools from MCPServer resources auto
 
 MCPServer auto-discovery is the default way a `DurableAgent` gets MCP tools. You tell Dapr which MCP servers exist, and the agent finds their tools on its own, so you don't write any MCP client code.
 
-## How tool discovery works
+## How auto-discovery works
 
 1. When you create the agent, it queries the Dapr sidecar metadata API for loaded `MCPServer` resources.
 1. Before the agent's first run, `AgentRunner` uses `DaprMCPClient` to invoke the sidecar's `dapr.internal.mcp.<server>.ListTools` workflow for each resource and registers the returned tools. The Dapr sidecar owns the MCP server connections.
