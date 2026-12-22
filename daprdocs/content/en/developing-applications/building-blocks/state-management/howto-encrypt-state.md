@@ -48,13 +48,13 @@ spec:
 
 You now have a Dapr state store configured to fetch the encryption key from a secret named `mysecret`, containing the actual encryption key in a key named `mykey`.
 
-The actual encryption key *must* be a valid, hex-encoded encryption key. While 192-bit and 256-bit keys are supported, it's recommended you use 128-bit encryption keys. Dapr errors and exists if the encryption key is invalid.
+The actual encryption key *must* be a valid, hex-encoded encryption key. 128-bit, 192-bit, and 256-bit keys are supported; it's recommended you use 256-bit encryption keys. Dapr errors and exits if the encryption key is invalid.
 
-For example, you can generate a random, hex-encoded 128-bit (16-byte) key with:
+For example, you can generate a random, hex-encoded 256-bit (32-byte) key with:
 
 ```sh
-openssl rand 16 | hexdump -v -e '/1 "%02x"'
-# Result will be similar to "cb321007ad11a9d23f963bff600d58e0"
+openssl rand 32 | hexdump -v -e '/1 "%02x"'
+# Result will be similar to "cb321007ad11a9d23f963bff600d58e04f8a6c1e9b2d70a35ce8f1b46d097e23"
 ```
 
 *Note that the secret store does not have to support keys.*
