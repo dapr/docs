@@ -42,10 +42,10 @@ Keys are PEM files whose label names the algorithm. Each file holds exactly one 
 | Private key | `MLKEM768-X25519 PRIVATE KEY` or `MLKEM1024-P384 PRIVATE KEY` | 32-byte seed | Encrypt and decrypt |
 | Public key | `MLKEM768-X25519 PUBLIC KEY` or `MLKEM1024-P384 PUBLIC KEY` | Encoded public key (1,216 or 1,665 bytes) | Encrypt only |
 
-Any 32 random bytes are a valid private key, so you can create one with OpenSSL:
+Any 32 random bytes are a valid private key, so you can create one with OpenSSL. The `umask 077` makes the file readable by its owner only:
 
 ```bash
-{ echo "-----BEGIN MLKEM768-X25519 PRIVATE KEY-----"; openssl rand -base64 32; echo "-----END MLKEM768-X25519 PRIVATE KEY-----"; } > mykey.pem
+( umask 077; { echo "-----BEGIN MLKEM768-X25519 PRIVATE KEY-----"; openssl rand -base64 32; echo "-----END MLKEM768-X25519 PRIVATE KEY-----"; } > mykey.pem )
 ```
 
 To also get the public key file, generate the pair in Go with `GenerateKEMKey` from the `github.com/dapr/kit/crypto` package, in kit v0.19.1 or later, which needs Go 1.27 or later:
