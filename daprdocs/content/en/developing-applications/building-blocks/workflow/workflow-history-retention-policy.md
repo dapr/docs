@@ -48,6 +48,7 @@ The `anyTerminal` property set here would take no effect as all terminal states 
 See the [Dapr Configuration documentation]({{% ref configuration-overview.md %}}) for more information on how to apply configuration to your Dapr applications.
 
 ```yaml
+apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
   name: appconfig
@@ -62,10 +63,23 @@ spec:
 
 ## Per-workflow retention
 
-For example, you may want to purge high-volume order workflows as soon as they complete, while keeping audit workflows for 90 days.
+Per-workflow retention can be used in cases to purge some high-volume workflows as soon as they complete, while keeping other workflows for a longer duration.
 Use the `workflows` list under `stateRetentionPolicy` to set retention durations for specific workflow names.
 Each entry takes a `name` and the same `anyTerminal`, `completed`, `failed`, and `terminated` fields as the app-wide policy.
 An entry can instead set `retainForever: true` to exempt that workflow from every retention duration, so its instances are never purged automatically.
+
+When a workflow instance reaches a terminal state, Dapr picks the retention duration in this order:
+
+1. The matching workflow entry's duration for that specific terminal state.
+1. The matching workflow entry's `anyTerminal` configuration.
+1. The app-wide duration for that specific terminal state.
+1. The app-wide `anyTerminal` configuration.
+
+{{% alert title="Warning" color="warning" %}}
+If none of these are set, workflow instances are not purged automatically.
+{{% /alert %}}
+
+For example, to purge high-volume order workflows as soon as they complete, while keeping audit workflows for 90 days, configure the following.
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -87,31 +101,6 @@ spec:
           retainForever: true
 ```
 
-When a workflow instance reaches a terminal state, Dapr picks the retention duration in this order:
-
-1. The matching workflow entry's duration for that terminal state.
-1. The matching workflow entry's `anyTerminal`.
-1. The app-wide duration for that terminal state.
-1. The app-wide `anyTerminal`.
-
-{{< mermaid >}}
-flowchart TD
-    T["Instance reaches a terminal state"] --> E{"Entry for this<br/>workflow name?"}
-    E -->|yes| RF{"Entry sets<br/>retainForever?"}
-    RF -->|yes| N
-    RF -->|no| ES{"Entry sets a duration<br/>for this state?"}
-    ES -->|yes| U1["Use the entry duration"]
-    ES -->|no| EA{"Entry sets<br/>anyTerminal?"}
-    EA -->|yes| U2["Use the entry anyTerminal"]
-    EA -->|no| AS
-    E -->|no| AS{"App-wide duration<br/>for this state?"}
-    AS -->|yes| U3["Use the app-wide duration"]
-    AS -->|no| AA{"App-wide<br/>anyTerminal?"}
-    AA -->|yes| U4["Use the app-wide anyTerminal"]
-    AA -->|no| N["Not purged automatically"]
-{{< /mermaid >}}
-
-If none of these is set, the instance is not purged automatically.
 In the example above, a completed `OrderWorkflow` is purged immediately and a terminated `OrderWorkflow` is purged after 360 hours.
 A completed `AuditWorkflow` is purged after 2160 hours, and any other completed workflow is purged after 1 hour.
 A `LegalHoldWorkflow` is never purged automatically, whatever state it ends in.
