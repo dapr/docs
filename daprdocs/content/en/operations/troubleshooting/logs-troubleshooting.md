@@ -45,6 +45,12 @@ As outlined above, every Dapr binary takes a `--log-level` argument. For example
 ./placement --log-level warn
 ```
 
+### Logs in Multi-App Run
+
+When you start multiple apps with Multi-App Run (`dapr run -f`), the `--log-level` flag is not applied to the app sidecars. Instead, set `logLevel` for each app in the [multi-app template]({{% ref "multi-app-template.md" %}}).
+
+The standalone `dapr run` guidance on this page applies to single-app runs. For more information about configuring apps in a multi-app template, see [Multi-App Run template]({{% ref "multi-app-template.md" %}}).
+
 ### Viewing Logs on Standalone Mode
 
 When running Dapr with the Dapr CLI, both your app's log output and the runtime's output will be redirected to the same session, for easy debugging.
