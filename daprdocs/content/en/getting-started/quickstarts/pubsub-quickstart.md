@@ -97,7 +97,9 @@ Exited App successfully
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install, the following YAML files were generated in the `.dapr/components` directory: 
+When you ran `dapr init` during Dapr install, Dapr created the default `pubsub.yaml` and `statestore.yaml` component files in the `.dapr/components` directory.
+
+This Quickstart uses the following files from the Quickstarts repository:
 - [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}})
 - [`pubsub.yaml` component file]({{% ref "#pubsubyaml-component-file" %}})
 
@@ -270,7 +272,9 @@ Exited App successfully
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install, the following YAML files were generated in the `.dapr/components` directory: 
+When you ran `dapr init` during Dapr install, Dapr created the default `pubsub.yaml` and `statestore.yaml` component files in the `.dapr/components` directory.
+
+This Quickstart uses the following files from the Quickstarts repository:
 - [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}})
 - [`pubsub.yaml` component file]({{% ref "#pubsubyaml-component-file" %}})
 
@@ -422,7 +426,9 @@ Exited App successfully
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install, the following YAML files were generated in the `.dapr/components` directory: 
+When you ran `dapr init` during Dapr install, Dapr created the default `pubsub.yaml` and `statestore.yaml` component files in the `.dapr/components` directory.
+
+This Quickstart uses the following files from the Quickstarts repository:
 - [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}})
 - [`pubsub.yaml` component file]({{% ref "#pubsubyaml-component-file" %}})
 
@@ -578,7 +584,9 @@ Exited App successfully
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install, the following YAML files were generated in the `.dapr/components` directory: 
+When you ran `dapr init` during Dapr install, Dapr created the default `pubsub.yaml` and `statestore.yaml` component files in the `.dapr/components` directory.
+
+This Quickstart uses the following files from the Quickstarts repository:
 - [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}})
 - [`pubsub.yaml` component file]({{% ref "#pubsubyaml-component-file" %}})
 
@@ -738,7 +746,9 @@ Exited App successfully
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install, the following YAML files were generated in the `.dapr/components` directory: 
+When you ran `dapr init` during Dapr install, Dapr created the default `pubsub.yaml` and `statestore.yaml` component files in the `.dapr/components` directory.
+
+This Quickstart uses the following files from the Quickstarts repository:
 - [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}})
 - [`pubsub.yaml` component file]({{% ref "#pubsubyaml-component-file" %}})
 

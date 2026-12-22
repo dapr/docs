@@ -115,12 +115,9 @@ dapr stop -f .
 
 ### What happened?
 
-When you ran `dapr init` during Dapr install:
+When you ran `dapr init` during Dapr install, the `dapr_scheduler` control plane was started alongside other Dapr services.
 
-- The `dapr_scheduler` control plane was started alongside other Dapr services.
-- [The `dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}}) was generated in the `.dapr/components` directory.
-
-Running `dapr run -f .` in this Quickstart started both the `job-scheduler` and the `job-service`. In the terminal output, you can see the following jobs being scheduled, retrieved, and deleted.
+Running `dapr run -f .` in this Quickstart used the [`dapr.yaml` Multi-App Run template file]({{% ref "#dapryaml-multi-app-run-template-file" %}}) from the Quickstarts repository to start both the `job-scheduler` and the `job-service`. In the terminal output, you can see the following jobs being scheduled, retrieved, and deleted.
 
 - The `R2-D2` job is being scheduled.
 - The `C-3PO` job is being scheduled.

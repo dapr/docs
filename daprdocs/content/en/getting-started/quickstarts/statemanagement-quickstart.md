@@ -101,7 +101,7 @@ Order-processor output:
 
 ##### `dapr.yaml` Multi-App Run template file
 
-When you run `dapr init`, Dapr creates a default [Multi-App Run template file]({{% ref multi-app-dapr-run %}}) named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
+This Quickstart includes a [Multi-App Run template file]({{% ref multi-app-dapr-run %}}) named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
 
 ```yml
 version: 1
@@ -115,7 +115,7 @@ apps:
 
 ##### `statestore.yaml` component file
 
-When you run `dapr init`, Dapr also creates a default Redis `statestore.yaml` and runs a Redis container on your local machine, located:
+When you run `dapr init`, Dapr creates a default Redis `statestore.yaml` and runs a Redis container on your local machine, located:
 
 - On Windows, under `%UserProfile%\.dapr\components\statestore.yaml`
 - On Linux/MacOS, under `~/.dapr/components/statestore.yaml`
@@ -233,7 +233,7 @@ Order-processor output:
 
 ##### `dapr.yaml` Multi-App Run template file
 
-When you run `dapr init`, Dapr creates a default Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
+This Quickstart includes a Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
 
 ```yml
 version: 1
@@ -367,7 +367,7 @@ Order-processor output:
 
 ##### `dapr.yaml` Multi-App Run template file
 
-When you run `dapr init`, Dapr creates a default Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
+This Quickstart includes a Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
 
 ```yml
 version: 1
@@ -503,7 +503,7 @@ Order-processor output:
 
 ##### `dapr.yaml` Multi-App Run template file
 
-When you run `dapr init`, Dapr creates a default Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
+This Quickstart includes a Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
 
 ```yml
 version: 1
@@ -635,7 +635,7 @@ Order-processor output:
 
 ##### `dapr.yaml` Multi-App Run template file
 
-When you run `dapr init`, Dapr creates a default Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
+This Quickstart includes a Multi-App Run template file named `dapr.yaml`. Running `dapr run -f` starts all applications in your project. In this sample, the `dapr.yaml` file contains the following:
 
 ```yml
 version: 1
