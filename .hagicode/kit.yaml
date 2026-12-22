@@ -1,0 +1,4 @@
+# Fixed name of the HagiCode scan Skill Kit built from this repository's skills.
+# A scan Kit id (scan-<baseId>...) differs from machine to machine; this name does not.
+# A repository loads the Kit by listing this name under skillKits in its own .hagicode/project.yaml.
+name: dapr-cn:fork-docs
