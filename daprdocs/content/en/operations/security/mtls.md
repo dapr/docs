@@ -86,7 +86,7 @@ RSA values are refused. daprd exits at startup with `invalid value for 'workload
 The Sentry, Placement and Scheduler keys always use the default, and the injector and operator always use RSA 3072. None of them can be changed.
 
 {{% alert title="Mixed daprd versions" color="warning" %}}
-Dapr versions before [1.19.N] have no workload key setting: they ignore the environment variable (1.18, and 1.19 before [1.19.N], always use Ed25519 sidecar keys). A daprd that has the setting but predates the names `ecdsa-p256`, `ecdsa-p384`, `mldsa65` and `mldsa87` accepts only `ed25519` and `ecdsa`, and exits at startup on any other value. If the environment variable can reach such a sidecar, use `ecdsa` (ECDSA P-256) where P-256 is acceptable.
+Dapr versions before [1.19.N] have no workload key setting. They ignore the `DAPR_WORKLOAD_KEY_ALGORITHM` environment variable (1.18, and 1.19 before [1.19.N], always use Ed25519 sidecar keys), but exit at startup when given the `--workload-key-algorithm` flag, which they do not know. Where an older daprd can start with the same settings, for example during a rolling upgrade or a rollback, set the environment variable instead of the flag.
 {{% /alert %}}
 
 ### Rotating to a new CA key algorithm

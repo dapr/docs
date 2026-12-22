@@ -48,7 +48,7 @@ Any 32 random bytes are a valid private key, so you can create one with OpenSSL:
 { echo "-----BEGIN MLKEM768-X25519 PRIVATE KEY-----"; openssl rand -base64 32; echo "-----END MLKEM768-X25519 PRIVATE KEY-----"; } > mykey.pem
 ```
 
-To also get the public key file, generate the pair in Go (1.26 or later) with `GenerateKEMKey` from the `github.com/dapr/kit/crypto` package, in a kit version that includes hybrid KEM support:
+To also get the public key file, generate the pair in Go with `GenerateKEMKey` from the `github.com/dapr/kit/crypto` package, in kit v0.19.1 or later, which needs Go 1.27 or later:
 
 ```go
 package main
