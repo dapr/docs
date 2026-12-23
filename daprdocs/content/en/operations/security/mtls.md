@@ -191,9 +191,7 @@ An SDK uses TLS when the app points `DAPR_GRPC_ENDPOINT` or `DAPR_HTTP_ENDPOINT`
 | Java | The JDK's TLS (JSSE) | Java 25 or later | Java 17 and 21 |
 | Go | Go `crypto/tls` | Go 1.24 or later | Go 1.23 and earlier |
 
-These results were measured on Linux (arm64) with Python `dapr` 1.19.0 (`grpcio` 1.86.0), JavaScript `@dapr/dapr` 3.19.0, .NET `Dapr.Client` 1.19.1, Java `io.dapr:dapr-sdk` 1.19.1, and `go-sdk` v1.12.0 to v1.16.0. Windows and macOS clients were not measured. A Go app also needs a `go` line of 1.24 or later in its `go.mod`, because Go keeps the older classical default for modules that declare an earlier version.
-
-For the Rust SDK, TLS support for remote endpoints is being added in [PR link: rust-sdk TLS support].
+These results were measured on Linux (arm64) with Python `dapr` 1.19.0 (`grpcio` 1.86.0), JavaScript `@dapr/dapr` 3.19.0, .NET `Dapr.Client` 1.19.1, Java `io.dapr:dapr-sdk` 1.19.1, and `go-sdk` v1.12.0 to v1.16.0. The Rust SDK, and Windows and macOS clients, were not measured. A Go app also needs a `go` line of 1.24 or later in its `go.mod`, because Go keeps the older classical default for modules that declare an earlier version.
 
 In the other direction, when daprd calls the app with `--app-protocol https` or `grpcs`, daprd is the TLS client. It uses Go's TLS defaults and offers `X25519MLKEM768` first, so the app's TLS server decides the key exchange. daprd does not verify the app's certificate; see `--app-protocol` in [Dapr arguments and annotations]({{% ref arguments-annotations-overview %}}).
 
