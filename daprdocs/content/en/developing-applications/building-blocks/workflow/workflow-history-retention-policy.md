@@ -101,12 +101,12 @@ spec:
           retainForever: true
 ```
 
-In the example above, a completed `OrderWorkflow` is purged immediately and a terminated `OrderWorkflow` is purged after 360 hours.
-A completed `AuditWorkflow` is purged after 2160 hours, and any other completed workflow is purged after 1 hour.
-A `LegalHoldWorkflow` is never purged automatically, whatever state it ends in.
-You can still remove it with an explicit purge, such as `dapr workflow purge`.
-Adding `retainForever` does not cancel a purge that is already scheduled.
-An instance that reached a terminal state before the entry existed is still purged at the time that the earlier policy set.
+In the example above, a completed `OrderWorkflow` is purged immediately and a terminated `OrderWorkflow` is purged after 360 hours. A completed `AuditWorkflow` is purged after 2160 hours, and any other completed workflow is purged after 1 hour. A `LegalHoldWorkflow` is never purged automatically, whatever state it ends in.
+
+When setting per-workflow retention policies, the following always holds:
+
+- Adding `retainForever` does not cancel a purge that is already scheduled.
+- An instance that reached a terminal state before the entry existed is still purged at the time that the earlier policy set.
 
 The `name` must exactly match, including case, the name the workflow is registered with.
 A workflow version does not change the name.
