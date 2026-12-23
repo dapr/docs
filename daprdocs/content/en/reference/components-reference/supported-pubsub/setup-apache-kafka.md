@@ -753,6 +753,18 @@ curl -X POST http://localhost:3500/v1.0/publish/myKafka/myTopic?metadata.correla
         }
       }'
 ```
+
+#### Dead-letter error details
+
+When the [pub/sub dead-letter error details]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}) preview feature is enabled:
+
+- For **structured CloudEvents**, Dapr sets an `errordetails` extension on the dead-letter event body (independent of Kafka headers).
+- For **raw payloads** (and non-CloudEvent JSON), Dapr sets `errordetails` publish metadata on the dead-letter publish. Kafka stores that value as a message header, and Dapr surfaces it to the dead-letter subscriber as an HTTP header (or gRPC metadata) named `errordetails`. Binary-mode CloudEvents with an `application/octet-stream` payload use `ce_errordetails` the same way.
+- Metadata/header values are printable-ASCII escaped and have no surrounding quotes. Decode them before displaying or logging the original text: in Go, wrap the value in double quotes and pass it to `strconv.Unquote`; in Python, use `value.encode("ascii").decode("unicode_escape")`.
+- If `escapeHeaders` is `true`, the subscriber receives these header values URL-escaped as well. URL-decode the value first, with `url.QueryUnescape` in Go (which also turns `+` back into a space) or `urllib.parse.unquote_plus` in Python. Then decode the result as described in the previous point.
+
+See [dead letter topics]({{% ref "pubsub-deadletter.md#how-details-appear-on-the-dead-letter-message" %}}) for the full behavior.
+
 ### Kafka Pubsub special message headers received on consumer side
 
 When consuming messages, special message metadata are being automatically passed as headers. These are:
