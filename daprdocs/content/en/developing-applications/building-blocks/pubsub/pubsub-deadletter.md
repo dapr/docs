@@ -162,7 +162,7 @@ The same optional `message` field is supported on bulk subscribe entry statuses.
 
 Binary-mode CloudEvents whose data is JSON use the content type `application/json`, so they take the non-CloudEvent JSON path and receive `errordetails`. The `ce_errordetails` key contains an underscore, so a proxy such as nginx or gunicorn can drop it before it reaches an HTTP app. For a gRPC dead letter subscriber, Dapr rebuilds the CloudEvent from the `ce_` headers and sends the value as the `errordetails` extension.
 
-If the detail exceeds `deadLetterErrorDetailsMaxLen` (or the 8 KiB metadata-path cap), Dapr truncates it and appends `...[truncated]`.
+If the detail exceeds `deadLetterErrorDetailsMaxLen` (or the 4 KiB metadata-path cap), Dapr truncates it and appends `...[truncated]`.
 
 If the dead letter publish with details fails, Dapr logs a warning and publishes the message once more without details. Dapr does not do this when the failure is a timeout, an open circuit breaker, an unknown pub/sub component, or a publish to a topic the app is not allowed to use. The publish with details gets half of the 30-second dead letter publish deadline. If it used up that half, Dapr still sends the message without details, so the dead letter topic can receive both copies. For bulk subscriptions, Dapr publishes again only the entries the broker rejected, without details, and entries published on the first attempt keep their details. A dead letter message can therefore arrive without `errordetails` even when the feature is enabled and the app returned a `message`. Look for the warning in the sidecar log to find out why.
 
