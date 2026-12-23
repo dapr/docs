@@ -13,6 +13,72 @@ Dapr cryptography is currently in alpha.
 
 {{% /alert %}}
 
+## Choose a key wrap algorithm
+
+Dapr encrypts your data with a random 256-bit file key, then wraps (encrypts) that file key with the key you name in the request. The key wrap algorithm you pass must fit that key:
+
+| Algorithm | Key | Wrapping |
+|---|---|---|
+| `A256KW` (alias `AES`) | 256-bit AES key | AES key wrap |
+| `A128CBC-NOPAD`, `A192CBC-NOPAD`, `A256CBC-NOPAD` (aliases `A128CBC`, `A192CBC`, `A256CBC`) | 128, 192 or 256-bit AES key | AES-CBC without padding, from Dapr [1.19.N] |
+| `RSA-OAEP-256` (alias `RSA`) | RSA key | RSA-OAEP with SHA-256 |
+| `MLKEM768-X25519` | Hybrid KEM key | Post-quantum hybrid: ML-KEM-768 with X25519 |
+| `MLKEM1024-P384` | Hybrid KEM key | Post-quantum hybrid: ML-KEM-1024 with P-384 |
+
+Names are not case-sensitive: Dapr converts them to upper case. The aliases `A128CBC`, `A192CBC` and `A256CBC` select the same algorithms as the `-NOPAD` names: the file key is never padded. Before Dapr [1.19.N], encrypting with an AES-CBC key wrap algorithm always failed. To decrypt, you don't pass an algorithm: Dapr reads it from the encrypted data.
+
+RSA would be broken by a large enough quantum computer, so someone who keeps a copy of data wrapped with `RSA-OAEP-256` today could decrypt it then. If encrypted data must stay confidential for many years, use a hybrid KEM algorithm.
+
+### Post-quantum hybrid KEM keys
+
+From Dapr [1.19.N], `MLKEM768-X25519` and `MLKEM1024-P384` wrap the file key with HPKE ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html)) and a hybrid KEM that combines ML-KEM (FIPS 203) with a classical elliptic curve: ML-KEM-768 with X25519 (also known as X-Wing), or ML-KEM-1024 with P-384. The file key stays protected unless both parts are broken. The wrapped key adds about 1.2 KB (`MLKEM768-X25519`) or 1.7 KB (`MLKEM1024-P384`) to the encrypted data.
+
+Only the [local storage]({{% ref local-storage.md %}}) and [Kubernetes secrets]({{% ref kubernetes-secrets.md %}}) components support these algorithms. The JWKS and Azure Key Vault components refuse them.
+
+Keys are PEM files whose label names the algorithm. Each file holds exactly one PEM block, without PEM headers:
+
+| File | PEM label | Contents | Can |
+|---|---|---|---|
+| Private key | `MLKEM768-X25519 PRIVATE KEY` or `MLKEM1024-P384 PRIVATE KEY` | 32-byte seed | Encrypt and decrypt |
+| Public key | `MLKEM768-X25519 PUBLIC KEY` or `MLKEM1024-P384 PUBLIC KEY` | Encoded public key (1,216 or 1,665 bytes) | Encrypt only |
+
+Any 32 random bytes are a valid private key, so you can create one with OpenSSL. The `umask 077` makes the file readable by its owner only:
+
+```bash
+( umask 077; { echo "-----BEGIN MLKEM768-X25519 PRIVATE KEY-----"; openssl rand -base64 32; echo "-----END MLKEM768-X25519 PRIVATE KEY-----"; } > mykey.pem )
+```
+
+To also get the public key file, generate the pair in Go with `GenerateKEMKey` from the `github.com/dapr/kit/crypto` package, in kit v0.19.1 or later, which needs Go 1.27 or later:
+
+```go
+package main
+
+import (
+	"os"
+
+	"github.com/dapr/kit/crypto"
+)
+
+func main() {
+	priv, pub, err := crypto.GenerateKEMKey(crypto.Algorithm_MLKEM768_X25519)
+	if err != nil {
+		panic(err)
+	}
+	os.WriteFile("mykey.pem", priv, 0o600)
+	os.WriteFile("mykey.pub.pem", pub, 0o644)
+}
+```
+
+Dapr cannot export the public key of a hybrid KEM key yet: the get key operation of the subtle cryptography APIs reports the key as not found. Keep the public key file and give it to the parties that only need to encrypt.
+
+A Dapr version without these algorithms cannot decrypt data wrapped with them and fails with an `invalid header` error.
+
+The Go, Python and Java SDKs pass the algorithm name through as a string. The .NET and JavaScript SDKs define the names as types, so they need an SDK version that includes them (in .NET, `KeyWrapAlgorithm.MlKem768X25519` and `KeyWrapAlgorithm.MlKem1024P384`).
+
+{{% alert title="RSA1_5 is deprecated" color="warning" %}}
+The low-level subtle cryptography APIs, which are not part of the default Dapr build, also accept `RSA1_5` (RSA PKCS #1 v1.5 encryption). `RSA1_5` is deprecated and will be removed in a future release. Dapr logs a warning the first time a process uses it to encrypt or wrap a key. Use `RSA-OAEP-256` instead.
+{{% /alert %}}
+
 ## Encrypt
 
 {{< tabpane text=true >}}

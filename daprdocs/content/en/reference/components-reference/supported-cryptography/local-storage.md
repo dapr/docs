@@ -16,6 +16,7 @@ Supported file formats:
 - PEM with public and private keys (supports: PKCS#1, PKCS#8, PKIX)
 - JSON Web Key (JWK) containing a public, private, or symmetric key
 - Raw key data for symmetric keys
+- From Dapr [1.19.N], PEM with a post-quantum hybrid KEM key for the `MLKEM768-X25519` and `MLKEM1024-P384` key wrap algorithms, with the label `<algorithm> PRIVATE KEY` or `<algorithm> PUBLIC KEY` (see [Post-quantum hybrid KEM keys]({{% ref "howto-cryptography.md#post-quantum-hybrid-kem-keys" %}}))
 
 {{% alert title="Note" color="primary" %}}
 This component uses the cryptographic engine in Dapr to perform operations. Although keys are never exposed to your application, Dapr has access to the raw key material.
