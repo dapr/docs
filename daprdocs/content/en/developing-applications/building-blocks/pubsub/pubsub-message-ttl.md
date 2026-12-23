@@ -33,6 +33,8 @@ Azure Service Bus supports [entity level time-to-live](https://docs.microsoft.co
 
 If messages are consumed by subscribers not using Dapr, the expired messages are not automatically dropped, as expiration is handled by the Dapr runtime when a Dapr sidecar receives a message. However, subscribers can programmatically drop expired messages by adding logic to handle the `expiration` attribute in the cloud event, which follows the [RFC3339](https://tools.ietf.org/html/rfc3339) format.
 
+When parsing `expiration`, accept timestamps with or without fractional seconds. For example, `2026-12-20T07:00:02.750Z` expires 750 milliseconds after `2026-12-20T07:00:02Z`.
+
 When non-Dapr subscribers use components such as Azure Service Bus, which natively handle message TTL, they do not receive expired messages. Here, no extra logic is needed.
 
 ## Example
