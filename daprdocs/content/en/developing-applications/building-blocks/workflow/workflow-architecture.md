@@ -94,6 +94,7 @@ The ID of the workflow actor is the ID of the workflow.
 This workflow actor stores the state of the workflow as it progresses, and determines the node on which the workflow code executes via the actor lookup table.
 
 As workflows are based on actors, all workflow and activity work is distributed across all replicas of the application implementing workflows by the actor placement table.
+Activities under [pull dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}) are the exception: the Scheduler sends each one to any replica with a free activity slot.
 By default there is no locality or relationship between where a workflow is started and where each work item is executed.
 With the [workflow fast path]({{% ref "workflow-fast-path.md" %}}) preview feature enabled, the host that commits an event also drives the resulting turn, and activity bodies are driven on their target host without a reminder round trip through the Scheduler.
 
@@ -268,6 +269,7 @@ All workflows and activities within an app must be scaled together.
 Workflows don't control the specifics of how load is distributed across the cluster.
 For example, if a workflow schedules 10 activity tasks to run in parallel, all 10 tasks may run on as many as 10 different compute nodes or as few as a single compute node.
 The actual scale behavior is determined by the actor placement service, which manages the distribution of the actors that represent each of the workflow's tasks.
+Under [pull dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}), the Scheduler decides instead where each activity runs, sending it to a replica with a free activity slot.
 
 <img src="/images/workflow-overview/workflow-actor-scale-out.png" width=800 alt="Diagram of workflow and activity actors scaled out across multiple Dapr instances"/>
 

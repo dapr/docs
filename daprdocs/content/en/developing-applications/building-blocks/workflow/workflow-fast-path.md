@@ -39,7 +39,7 @@ Durability moves from "one Scheduler job per event" to one repeating *janitor* r
 
 - Dapr v1.19 or later on every sidecar of the application. Older sidecars ignore the fast path signals and keep using reminders, so a mixed-version rollout is safe, but only upgraded hosts take the fast path.
 - The [Scheduler service]({{% ref "scheduler.md" %}}) must be running. The janitor backstop is a Scheduler reminder.
-- No Scheduler-enforced [workflow concurrency limits]({{% ref "workflow-concurrency.md" %}}) configured. See [Concurrency limits](#concurrency-limits).
+- No Scheduler-enforced [workflow concurrency limits]({{% ref "workflow-concurrency.md" %}}) and no [pull activity dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}) configured. See [Concurrency limits](#concurrency-limits).
 - Any actor state store that supports Dapr Workflow. The fast path adds one small `execution-claim` key under the activity actor's state prefix, written only during placement changes.
 
 ## Configuration
@@ -61,10 +61,11 @@ The gate is read when the sidecar starts. After changing it, restart the sidecar
 
 The setting is scoped to the application that uses the Configuration. In a [multi-application workflow]({{% ref "workflow-multi-app.md" %}}), an activity hosted by another application is driven locally only if that application's Configuration also enables the fast path; otherwise it keeps the durable reminder path.
 
-If the Configuration also sets Scheduler-enforced concurrency limits, the sidecar logs the following line at startup and runs the default reminder path instead:
+If the Configuration also sets Scheduler-enforced concurrency limits or pull activity dispatch, the sidecar logs one of the following lines at startup and runs the default reminder path instead:
 
 ```
 WorkflowsFastPath is enabled but scheduler-enforced workflow concurrency limits are configured; disabling the fast path so the limits are enforced
+WorkflowsFastPath is enabled but pull activity dispatch is configured; disabling the fast path so activities are dispatched through the scheduler
 ```
 
 Disabling the fast path again is safe at any time and does not require any migration. Janitor reminders left behind for running instances fire as a normal turn or a no-op and delete themselves once the instance completes, and any escalated `run-activity` reminders behave exactly as they do on the default path.
@@ -367,6 +368,8 @@ Scheduler-enforced concurrency limits gate each job delivery, and local drives b
 - `globalMaxConcurrentActivityInvocations`
 - Any `workflowConcurrencyLimits` or `activityConcurrencyLimits` entry with a name and a positive `maxConcurrent`
 
+It also disables itself under [pull activity dispatch]({{% ref "workflow-priority.md#pull-dispatch" %}}), set by `activityDispatchMode: pull` or by `dispatchMode: pull` on any `activityConcurrencyLimits` entry. Under pull dispatch the Scheduler picks the replica each activity runs on, and local drives would race it.
+
 The per-sidecar limits `maxConcurrentWorkflowInvocations` and `maxConcurrentActivityInvocations` are enforced by the sidecar itself and are fully compatible with the fast path. See [Workflow concurrency limits]({{% ref "workflow-concurrency.md" %}}).
 
 ## Composition and rollout
@@ -451,7 +454,7 @@ The gains come from removing work rather than from doing it faster: fewer fsync'
 ## Limitations
 
 - The fast path is a preview feature and is disabled by default.
-- It disables itself when Scheduler-enforced concurrency limits are configured. See [Concurrency limits](#concurrency-limits).
+- It disables itself when Scheduler-enforced concurrency limits or pull activity dispatch are configured. See [Concurrency limits](#concurrency-limits).
 - Workflows scheduled with a future start time, and activities with a future due time, keep the Scheduler path so that their timing is honoured.
 - External events raised through the API and child workflow completions always take the durable inbox path; only activity completions fold.
 - Under sustained overload the completion wait can reach its two-minute cap, after which the activity actor retries. The `fold_nacked` ratio shows when this happens.
@@ -470,7 +473,7 @@ Yes, at any time, by setting the gate to `false` and restarting the sidecars. Th
 
 ### Why does my sidecar log that the fast path is disabled?
 
-Because the Configuration sets Scheduler-enforced concurrency limits. Remove the global or per-name limits, or keep the limits and accept the default path. See [Concurrency limits](#concurrency-limits).
+Because the Configuration sets Scheduler-enforced concurrency limits or pull activity dispatch; the log line says which. Remove the global or per-name limits and any `pull` dispatch mode, or keep them and accept the default path. See [Concurrency limits](#concurrency-limits).
 
 ### Why did activity completions start taking longer to be acknowledged?
 
