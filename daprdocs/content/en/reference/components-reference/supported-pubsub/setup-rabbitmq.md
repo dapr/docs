@@ -107,6 +107,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | clientName | N | This RabbitMQ [client-provided connection name](https://www.rabbitmq.com/connections.html#client-provided-names) is a custom identifier. If set, the identifier is mentioned in RabbitMQ server log entries and management UI. Can be set to {uuid}, {podName}, or {appID}, which is replaced by Dapr runtime to the real value.        | `"app1"`, `{uuid}`, `{podName}`, `{appID}`
 | heartBeat  | N | Defines the heartbeat interval with the server, detecting the aliveness of the peer TCP connection with the RabbitMQ server. Defaults to `10s` .                                                                                                                                                                                        | `"10s"`
 | `publishMessagePropertiesToMetadata` | N | Whether to publish AMQP message properties (headers, message ID, etc.) to the metadata.                                                                                                                                                                                                                                                 | "true", "false"
+| `publishMetadataAsHeaders` | N | Whether to set the publish request metadata as AMQP message headers, for example to propagate `traceparent`, `tracestate` or custom headers to consumers and headers exchanges. Defaults to `"false"`. See [Publishing metadata as message headers](#publishing-metadata-as-message-headers). | `"true"`, `"false"`
+| `excludeHeaderMetaRegex` | N | A regular expression matching publish request metadata keys that are not set as message headers when `publishMetadataAsHeaders` is `"true"`. The match is case-sensitive: add `(?i)` to ignore case. Defaults to `""` (no keys excluded). | `"(?i)^x-internal-.*$"`
 
 ## Communication using TLS
 
@@ -627,6 +629,39 @@ spec:
 
 To enable [message properties](https://www.rabbitmq.com/docs/publishers#message-properties) being published in the metadata, set the `publishMessagePropertiesToMetadata` field to `"true"` in the component spec.
 This will include properties such as message ID, timestamp, and headers in the metadata of the published message.
+
+## Publishing metadata as message headers
+
+By default, the metadata of a publish request is not sent to RabbitMQ. Set `publishMetadataAsHeaders` to `"true"` to set each metadata key as an [AMQP message header](https://www.rabbitmq.com/docs/publishers#message-properties). Use this to propagate trace context such as `traceparent` and `tracestate`, to pass custom headers to consumers, or to route messages through a headers exchange.
+
+```yaml
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: rabbitmq-pubsub
+spec:
+  type: pubsub.rabbitmq
+  version: v1
+  metadata:
+  - name: connectionString
+    value: "amqp://localhost:5672"
+  - name: publishMetadataAsHeaders
+    value: "true"
+  - name: excludeHeaderMetaRegex
+    value: "(?i)^x-internal-.*$"
+```
+
+The following metadata is never set as a header:
+
+- Keys that Dapr or the component use themselves: `rawPayload`, `routingKey`, `ttl`, `ttlInSeconds`, `priority`, `contentType`, `messageID`, `correlationID`, `type`, `pubsubName`, `CC` and `BCC` (matched case-insensitively)
+- Keys that start with `cloudevent.`
+- Keys with an empty value
+- Keys longer than 255 bytes, which AMQP cannot encode
+- Keys that match `excludeHeaderMetaRegex`
+
+The headers must fit in a single AMQP frame. The limit is the `frame_max` negotiated with the broker minus 1 KiB for the other message properties, or 120 KiB when the frame size is not known. A publish whose headers exceed the limit fails and is not retried.
+
+When the subscribing component has `publishMessagePropertiesToMetadata` set to `"true"`, received headers are added to the metadata with a `metadata.` prefix. A header published as `foo` is received as `metadata.foo`.
 
 ## Related links
 
