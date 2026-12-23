@@ -107,7 +107,7 @@ From Dapr 1.19, when a message's retry policy is exhausted (the subscriber retur
 | clientKey | N | Client key, required for `authType` `mtls` Can be `secretKeyRef` to use a secret reference | `"-----BEGIN RSA PRIVATE KEY-----\n<base64-encoded PKCS8>\n-----END RSA PRIVATE KEY-----"`
 | skipVerify | N | Skip TLS verification, this is not recommended for use in production. Defaults to `"false"` | `"true"`, `"false"` |
 | disableTls | N | Disable TLS for transport security. To disable, you're required to set value to `"true"`. This is not recommended for use in production. Defaults to `"false"`. | `"true"`, `"false"` |
-| oidcTokenEndpoint | N | Full URL to an OAuth2 identity provider access token endpoint. Required when `authType` is set to `oidc` | "https://identity.example.com/v1/token" |
+| oidcTokenEndpoint | N | Full URL to an OAuth2 identity provider access token endpoint. Required when `authType` is set to `oidc` | `"https://identity.example.com/v1/token"` |
 | oidcClientID | N | The OAuth2 client ID that has been provisioned in the identity provider. Required when `authType` is set to `oidc` | `dapr-kafka` |
 | oidcClientSecret | N | The OAuth2 client secret that has been provisioned in the identity provider: Required when `authType` is set to `oidc` | `"KeFg23!"` |
 | oidcScopes | N | Comma-delimited list of OAuth2/OIDC scopes to request with the access token. Recommended when `authType` is set to `oidc` or `oidc_private_key_jwt`. Defaults to `"openid"` | `"openid,kafka-prod"` |
@@ -426,7 +426,7 @@ spec:
 
 Authenticating with AWS IAM is supported with MSK. Setting `authType` to `awsiam` uses AWS SDK to generate auth tokens to authenticate.
 {{% alert title="Note" color="primary" %}}
-The only required metadata field is `region`. If no `acessKey` and `secretKey` are provided, you can use AWS IAM roles for service accounts to have password-less authentication to your Kafka cluster.
+The only required metadata field is `region`. If no `accessKey` and `secretKey` are provided, you can use AWS IAM roles for service accounts to have password-less authentication to your Kafka cluster.
 {{% /alert %}}
 
 ```yaml
@@ -769,9 +769,9 @@ You can access them within the consumer endpoint as follows:
 {{% tab "Python (FastAPI)" %}}
 
 ```python
-from fastapi import APIRouter, Body, Response, status
-import json
-import sys
+from typing import Annotated
+
+from fastapi import APIRouter, Body, FastAPI, Header, Response, status
 
 app = FastAPI()
 
@@ -792,7 +792,7 @@ def my_topic_subscriber(
       offset: Annotated[int, Header(alias="__offset")],
       event_data=Body()):
     print(f"key={key} - offset={offset} - data={event_data}", flush=True)
-      return Response(status_code=status.HTTP_200_OK)
+    return Response(status_code=status.HTTP_200_OK)
 
 app.include_router(router)
 
@@ -873,6 +873,8 @@ curl -X "POST" http://localhost:3500/v1.0/publish/pubsub/my-topic?metadata.rawPa
 
 {{% tab "Python SDK" %}}
 ```python
+import json
+
 from dapr.clients import DaprClient
 
 with DaprClient() as d:
@@ -903,9 +905,7 @@ In order to indicate to the Kafka pub/sub component that the message should be d
 {{% tab "Python (FastAPI)" %}}
 
 ```python
-from fastapi import APIRouter, Body, Response, status
-import json
-import sys
+from fastapi import APIRouter, Body, FastAPI, Response, status
 
 app = FastAPI()
 
@@ -925,7 +925,7 @@ def subscribe():
 @router.post('/my_topic_subscriber')
 def my_topic_subscriber(event_data=Body()):
     print(event_data, flush=True)
-      return Response(status_code=status.HTTP_200_OK)
+    return Response(status_code=status.HTTP_200_OK)
 
 app.include_router(router)
 
