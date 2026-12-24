@@ -33,6 +33,8 @@ This table is meant to help users understand the equivalent options for running 
 | `--unix-domain-socket` | `--unix-domain-socket` | `-u` | `dapr.io/unix-domain-socket-path`  | The parent directory of socket file. On Linux, when communicating with the Dapr sidecar, use unix domain sockets for lower latency and greater throughput compared to TCP ports. Not available on Windows OS. |
 | `--log-as-json` | not supported | | `dapr.io/log-as-json` | Setting this parameter to `true` outputs [logs in JSON format]({{% ref logs %}}). Default is `false` |
 | `--log-level` | `--log-level` | | `dapr.io/log-level` | Sets the [log level]({{% ref logs-troubleshooting %}}) for the Dapr sidecar. Allowed values are `debug`, `info`, `warn`, `error`. Default is `info` |
+| `--log-file` | not supported | | `dapr.io/log-file` | Writes sidecar logs to the file at this path, for example `/mnt/logs/dapr.log`. The path must be on a writable volume mounted to the sidecar; see [Logging to files with annotations]({{% ref "#logging-to-files-with-annotations" %}}). By default, no log file is written |
+| `--log-outputs` | not supported | | `dapr.io/log-outputs` | Comma-separated list of log destinations: `stdout`, `stderr`, or file paths, for example `stdout,/mnt/logs/dapr.log`. Merged with `dapr.io/log-file` when both are set. Default is `stdout`. See [Logging to files with annotations]({{% ref "#logging-to-files-with-annotations" %}}) |
 | `--enable-api-logging` | `--enable-api-logging` | | `dapr.io/enable-api-logging` | [Enables API logging]({{% ref "api-logs-troubleshooting.md#configuring-api-logging-in-kubernetes" %}}) for the Dapr sidecar |
 | `--app-max-concurrency` | `--app-max-concurrency` | | `dapr.io/app-max-concurrency` | Limit the [concurrency of your application]({{% ref "control-concurrency.md#setting-app-max-concurrency" %}}). A valid value is any number larger than `0`. Default value: `-1`, meaning no concurrency limit is imposed. |
 | `--metrics-port` | `--metrics-port` | | `dapr.io/metrics-port` | Sets the port for the sidecar metrics server. Default is `9090` |
@@ -80,3 +82,51 @@ This table is meant to help users understand the equivalent options for running 
 | not supported | not supported | | `dapr.io/sidecar-seccomp-profile-type` | Set the sidecar container's `securityContext.seccompProfile.type` to `Unconfined`, `RuntimeDefault`, or `Localhost`. By default, this annotation is not set on the Dapr sidecar, hence the field is omitted from sidecar container. |
 | not supported | not supported | | `dapr.io/sidecar-svc-annotations` | Custom annotations to be applied to the operator-managed `-dapr` sidecar service. Strings consisting of `key=value` pairs separated by a comma. Read more [here]({{% ref "sidecar-service-annotations.md" %}}). |
 | not supported | not supported | | `dapr.io/enable-native-sidecar` | When set to `"true"`, injects daprd as a Kubernetes native sidecar (init container with `restartPolicy: Always`, [KEP-753](https://github.com/kubernetes/enhancements/issues/753)). Overrides the global `dapr_sidecar_injector.nativeSidecar` Helm setting. Requires Kubernetes 1.28+. Default is not set (inherits global Helm value). |
+
+## Logging to files with annotations
+
+`dapr.io/log-file` and `dapr.io/log-outputs` control where the Dapr sidecar writes its logs. The injector passes them to the sidecar as the daprd `--log-file` and `--log-outputs` flags. These annotations are only available in Kubernetes mode; the Dapr CLI does not expose these options.
+
+| Annotation | Destinations |
+| ---------- | ------------ |
+| `dapr.io/log-file` | A single file path, for example `/mnt/logs/dapr.log`. |
+| `dapr.io/log-outputs` | A comma-separated list of `stdout`, `stderr`, or file paths, for example `stdout,/mnt/logs/dapr.log`. |
+
+When both annotations are set, Dapr merges their destinations and writes each log entry to all of them. For example, setting `dapr.io/log-file: "/mnt/logs/dapr.log"` together with `dapr.io/log-outputs: "stdout"` writes logs both to the file and to stdout.
+
+File destinations require a writable directory inside the sidecar container. Because the `daprd` container root filesystem is read-only, mount a writable volume into the sidecar and point the annotation at that mount, for example with [`dapr.io/volume-mounts-rw`]({{% ref "kubernetes-volume-mounts" %}}). These annotations do not create or mount volumes on their own. Make sure the destination directory is writable by the sidecar user (UID `65532` in the official images).
+
+A file-only destination stops sending logs to the container's stdout. If your cluster collects sidecar logs from stdout, either include `stdout` in `dapr.io/log-outputs` alongside the file path, or collect the log files with a separate agent. These annotations do not configure log rotation or delete old log files; use a dedicated volume with enough space and a retention or rotation policy.
+
+Log destination values are passed literally. References such as `$(VAR)` are not expanded from the container environment.
+
+The following example writes sidecar logs to a file on an `emptyDir` volume mounted at `/mnt/logs` in the sidecar:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pythonapp
+  labels:
+    app: python
+spec:
+  selector:
+    matchLabels:
+      app: python
+  template:
+    metadata:
+      labels:
+        app: python
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "pythonapp"
+        dapr.io/log-file: "/mnt/logs/dapr.log"
+        dapr.io/volume-mounts-rw: "dapr-logs:/mnt/logs"
+    spec:
+      volumes:
+        - name: dapr-logs
+          emptyDir: {}
+      containers:
+        - name: pythonapp
+          image: python:3.12-slim
+```
