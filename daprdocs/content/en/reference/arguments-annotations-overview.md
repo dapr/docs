@@ -123,6 +123,8 @@ spec:
         dapr.io/log-file: "/mnt/logs/dapr.log"
         dapr.io/volume-mounts-rw: "dapr-logs:/mnt/logs"
     spec:
+      securityContext:
+        fsGroup: 65532
       volumes:
         - name: dapr-logs
           emptyDir: {}
