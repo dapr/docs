@@ -23,6 +23,7 @@ To bring upstream changes in: fetch `upstream`, merge into the current branch, t
 | `diagrams/` | Diagram export and measurement scripts with their `*.test.mjs` |
 | `skills/vector-2d-diagrams/` | Diagram skill (its `*.test.mjs` files run under `test:diagrams`) |
 | `tests/` | Playwright specs: layout, diagrams, images, fonts, the Dapr University card |
+| `.hagicode/` | HagiCode declarations: `project.yaml` (workflow `local-hub-source-fork`, Skill Kits) and `kit.yaml` (the fixed scan Skill Kit name `dapr-cn:fork-docs`; keep it stable, because a repository loads the Kit by this name) |
 | `.github/workflows/` | CI (see below) |
 
 `daprdocs/public` is build output and is ignored by git.
