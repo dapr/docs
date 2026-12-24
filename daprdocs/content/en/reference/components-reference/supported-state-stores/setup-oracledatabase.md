@@ -30,6 +30,8 @@ spec:
     value: "<NAME OF DATABASE TABLE TO STORE STATE IN >" # Optional, defaults to STATE
   - name: bulkGetChunkSize
     value: "1000" # Optional, defaults to 1000 (max limited by Oracle's IN-list expression limit)
+  - name: cleanupInterval
+    value: "0s" # Optional. Set to "1h" to remove expired rows every hour.
   # Uncomment this if you wish to use Oracle Database as a state store for actors (optional)
   #- name: actorStateStore
   #  value: "true"
@@ -46,6 +48,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | oracleWalletLocation    | N         | Location of the contents of an Oracle Wallet file (required to connect to Autonomous Database on OCI)| `"/home/app/state/Wallet_daprDB/"`
 | tableName    | N         | Name of the database table in which this instance of the state store records the data default `"STATE"`| `"MY_APP_STATE_STORE"`
 | bulkGetChunkSize    | N         | Maximum number of keys per internal SQL query when using BulkGet. When the total number of requested keys exceeds this value, multiple chunked queries are executed sequentially. Valid values are between 1 and 1000 ([Oracle's IN-list expression limit](https://docs.oracle.com/en/database/oracle/oracle-database/21/sqlrf/IN-Condition.html)). Values less than or equal to 0 use the default. Values above 1000 are chunked with a warning log. Defaults to `"1000"` | `"100"`
+| cleanupInterval | N | How often to delete expired rows. Set a duration of at least `"1s"` to enable cleanup. Defaults to `"0s"` (disabled). | `"30m"`, `"1h"` |
 | actorStateStore    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 | maxOpenConns     | N        | Maximum number of open connections to the database. Defaults to unlimited (Go default: `0`) | `"10"`
 | maxIdleConns     | N        | Maximum number of idle connections in the connection pool. Defaults to Go default (`2`) | `"5"`
@@ -110,11 +113,15 @@ creates the following object:
 
 with the EXPIRATION_TIME set to a timestamp 2 minutes (120 seconds) (later than the CREATION_TIME) 
 
-Note that expired state is not removed from the state store by this component. An application operator may decide to run a periodic job that does a form of garbage collection in order to explicitly remove all state records with an EXPIRATION_TIME in the past. The SQL statement for collecting the expired garbage records:
-   ```SQL
-    delete dapr_state 
-    where  expiration_time < SYS_EXTRACT_UTC(SYSTIMESTAMP);
-   ```
+### Remove expired rows
+
+By default, reads skip expired rows and the rows remain in the table. To have Dapr delete them periodically, set `cleanupInterval` to a duration such as `"1h"`. The first cleanup runs after that interval. Positive durations below one second cause initialization to fail. Oracle uses its own clock to determine which rows have expired. Rows without a TTL are retained.
+
+When cleanup is enabled, Dapr creates a `DAPR_STATE_CLEANUP` table if it does not already exist. It stores the last cleanup time for each state table so sidecars can coordinate their work. Sidecars that share a state table should use the same Oracle schema, table name and cleanup interval. Unquoted names such as `state` and `STATE` share one entry. Use the same spelling and schema qualification in every sidecar, especially for quoted names.
+
+For a large state table where few rows expire at a time, consider an index on `EXPIRATION_TIME`. Check the query plan and the effect on writes. Dapr does not create this index.
+
+If you already run a cleanup job, leave `cleanupInterval` unset or set it to zero or a negative duration. Expiration still takes effect on reads.
 
 ## Concurrency
 
