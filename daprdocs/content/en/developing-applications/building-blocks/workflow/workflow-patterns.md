@@ -1264,10 +1264,12 @@ public class ExternalSystemInteractionWorkflow extends Workflow {
                     if (!approved) {
                         // The order was rejected, end the workflow here
                         ctx.complete("Process reject");
+                        return;
                     }
                 } catch (TaskCanceledException e) {
                     // An approval timeout results in automatic order cancellation
                     ctx.complete("Process cancel");
+                    return;
                 }
             }
             // Final business logic (e.g. shipping confirmation)
