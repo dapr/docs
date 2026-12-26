@@ -41,6 +41,10 @@ spec:
   #   value: 0
   # - name: maxRetriableErrorsPerSec # Optional
   #   value: 10
+  # - name: payloadMode # Optional
+  #   value: "buffer"
+  # - name: maxBufferedPayloadBytes # Optional
+  #   value: 16777216
 ```
 
 ## Spec metadata fields
@@ -60,6 +64,8 @@ spec:
 | `concurrencyMode` | N | Calls the subscriber for one message at a time (`"single"`) or several at once (`"parallel"`). Default: `"parallel"` | `"single"`, `"parallel"` |
 | `maxConcurrentHandlers` | N | The most messages handled at once when `concurrencyMode` is `"parallel"`. `0` is unlimited, which in stream mode means up to `maxActiveMessages`. Default: `0` | `20` |
 | `maxRetriableErrorsPerSec` | N | The most failed messages returned for redelivery per second, so a message that keeps failing can't be redelivered in a tight loop. `0` is unlimited. Default: `10` | `5` |
+| `payloadMode` | N | How a payload too large to deliver inline reaches your application. `"buffer"` reads it into the message, up to `maxBufferedPayloadBytes`. `"claimToken"` doesn't read it, and your application fetches it instead. See [Large payloads](#large-payloads). Default: `"buffer"` | `"buffer"`, `"claimToken"` |
+| `maxBufferedPayloadBytes` | N | Buffer mode: the largest offloaded payload read into a message. A larger one is moved to the dead-letter queue. Payloads up to the server's inline delivery limit (4 MiB by default) arrive inline whatever this is, so a value at or below it buffers nothing. Each message being handled holds its payload in memory, up to `maxActiveMessages` of them. The sidecar's `max-body-size` doesn't limit what it delivers to your application. Default: `16777216` (16 MiB) | `67108864` |
 
 ## Subscription metadata
 
@@ -106,6 +112,7 @@ curl -X POST "http://localhost:3500/v1.0/publish/daprmq-pubsub/orders?metadata.d
 In stream mode, Dapr attaches the following metadata when it calls your application:
 
 - `metadata.DeliveryCount`: how many times this message has been delivered, including this delivery.
+- `metadata.daprmq.claimToken`, `metadata.daprmq.payloadSize` and `metadata.daprmq.contentType`: in either receive mode, with `payloadMode` set to `"claimToken"`, the claim for a payload that wasn't delivered inline. See [Large payloads](#large-payloads).
 
 ## Sending multiple messages
 
@@ -116,6 +123,20 @@ DaprMQ Topics supports the bulk publish API. All entries in a bulk publish reque
 When your application fails to process a message, the component returns it to its original position in the subscriber queue and DaprMQ increments its delivery count. Once the count exceeds the server's maximum delivery count (`DAPRMQ_MAX_DELIVERY_COUNT`, default `10`), DaprMQ moves the message to the subscriber queue's dead-letter queue instead, so each consumer ID has its own: for the topic `orders` and the consumer ID `billing`, that is the queue `orders-sub-billing-deadletter`. A message that can't be decoded is moved to the dead-letter queue straight away.
 
 You can also use Dapr's own [dead-letter topics]({{% ref pubsub-deadletter %}}) with a resiliency policy that controls how to retry.
+
+## Large payloads
+
+DaprMQ stores a payload over 64 KiB (by default) in its Binary Store, and one over its inline delivery limit (4 MiB by default) doesn't come back with the message. `payloadMode` sets how such a payload reaches your application.
+
+- **`"buffer"`** (default): the component reads the payload and delivers it in the message, as for any other. A payload larger than `maxBufferedPayloadBytes` is moved to the dead-letter queue.
+- **`"claimToken"`**: the component doesn't read the payload. Your application receives a CloudEvent without its data, or a `rawPayload` message without a body, and fetches the payload from DaprMQ with `GET /object/{token}` before its handler returns. The claim arrives as message metadata:
+  - `metadata.daprmq.claimToken`: the token to fetch the payload with.
+  - `metadata.daprmq.payloadSize`: the payload's size in bytes.
+  - `metadata.daprmq.contentType`: the payload's content type.
+
+  A CloudEvent also carries the claim as the extension attributes `daprmqclaimtoken`, `daprmqpayloadsize` and `daprmqcontenttype`. Use these with a streaming subscription, which receives no metadata. The component sets them after the publisher's own attributes, so a publisher can't forge them. A `rawPayload` streaming subscription has no way to receive the claim, so use `"buffer"` for it.
+
+A structured-mode CloudEvent is always buffered. Set `payloadMode` and `maxBufferedPayloadBytes` in a subscription's metadata to use different values for that subscription.
 
 ## Create a DaprMQ instance
 
