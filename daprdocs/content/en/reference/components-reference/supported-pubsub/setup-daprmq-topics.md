@@ -129,7 +129,7 @@ You can also use Dapr's own [dead-letter topics]({{% ref pubsub-deadletter %}}) 
 DaprMQ stores a payload over 64 KiB (by default) in its Binary Store, and one over its inline delivery limit (4 MiB by default) doesn't come back with the message. `payloadMode` sets how such a payload reaches your application.
 
 - **`"buffer"`** (default): the component reads the payload and delivers it in the message, as for any other. A payload larger than `maxBufferedPayloadBytes` is moved to the dead-letter queue.
-- **`"claimToken"`**: the component doesn't read the payload. Your application receives a CloudEvent without its data, or a `rawPayload` message without a body, and fetches the payload from DaprMQ with `GET /object/{token}` before its handler returns. The claim arrives as message metadata:
+- **`"claimToken"`**: the component doesn't read the payload. Your application receives a CloudEvent without its data, or a `rawPayload` message without a body, and fetches the payload itself before its handler returns, as in the example below. The claim arrives as message metadata:
   - `metadata.daprmq.claimToken`: the token to fetch the payload with.
   - `metadata.daprmq.payloadSize`: the payload's size in bytes.
   - `metadata.daprmq.contentType`: the payload's content type.
@@ -175,19 +175,68 @@ Your application's `/invoices` route receives the CloudEvent with no `data`, and
   "topic": "invoices",
   "pubsubname": "daprmq-pubsub",
   "datacontenttype": "application/pdf",
-  "daprmqclaimtoken": "eyJrIjoicS1pbnZvaWNlcy8yZjRh...",
+  "daprmqclaimtoken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJibG9iUmVmZXJlbmNlIjoi...",
   "daprmqpayloadsize": 10485760,
   "daprmqcontenttype": "application/pdf"
 }
 ```
 
-To get the payload, your application calls DaprMQ's REST API, the component's `httpEndpoint`, with the token:
+Your application fetches the payload in one of two ways: from DaprMQ with Dapr service invocation, or from the Binary Store through its own sidecar. Fetch it before your handler returns, and return an error if the fetch fails, so that the message is redelivered.
+
+#### Option 1: service invocation
+
+Call DaprMQ's gateway through your application's sidecar, with the token:
 
 ```bash
-curl -o invoice.pdf "http://localhost:8002/object/eyJrIjoicS1pbnZvaWNlcy8yZjRh..."
+curl -o invoice.pdf \
+  "http://localhost:3500/v1.0/invoke/daprmq-gateway/method/object/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJibG9iUmVmZXJlbmNlIjoi..."
 ```
 
-The response body is the payload, with `daprmqcontenttype` as its `Content-Type`. An invalid token returns `400`, an expired one `410`, and a payload that has been deleted `404`. Fetch the payload before your handler returns, and return an error if the fetch fails, so that the message is redelivered.
+Replace `daprmq-gateway` with the app ID of DaprMQ's gateway, which is `<release>-daprmq-gateway` when DaprMQ is installed with its Helm chart. For a gateway in another namespace, use `<app-id>.<namespace>`. The gateway must use the HTTP app protocol, which is the chart's default. Without service invocation, call the same path on the component's `httpEndpoint`: `GET <httpEndpoint>/object/<token>`.
+
+The response body is the payload, with its content type as `Content-Type`. An invalid token returns `400`, an expired one `410`, and a payload that has been deleted `404`.
+
+Pros:
+
+- **No extra setup.** Your application needs no component or storage credentials of its own.
+- **Checked per message.** DaprMQ verifies each token's signature, its queue and its expiry, so your application can read only the payloads delivered to it, and only until the token expires.
+- **The full response.** The payload comes back with its content type, and an expired token is reported as `410`.
+- **Streamed.** The payload streams through both sidecars without being held in memory, and `max-body-size` doesn't limit it.
+
+#### Option 2: Binary Store
+
+Read the payload from the Binary Store with your application's own sidecar, using Dapr's Binary Store API (alpha). It needs a `binarystore` component in your application's namespace that points at the same store as DaprMQ's: the same container or bucket, and the same `prefix`.
+
+The claim token is a JWT. Its claims, the second of its three dot-separated parts, decoded as base64url, include the payload's key as `blobReference`:
+
+```json
+{
+  "blobReference": "topic_invoices/2f4a9c1e7b3d4e5f8a6b0c2d1e3f4a5b",
+  "contentType": "application/pdf",
+  "queueId": "invoices-sub-billing",
+  "size": 10485760,
+  "exp": 1798397703
+}
+```
+
+Read the key through your component, here `daprmq-blobstore`, with the `/` in the key encoded as `%2F`:
+
+```bash
+curl -o invoice.pdf \
+  "http://localhost:3500/v1.0-alpha1/binarystore/daprmq-blobstore/topic_invoices%2F2f4a9c1e7b3d4e5f8a6b0c2d1e3f4a5b"
+```
+
+The response body is the payload, always as `application/octet-stream`: take its content type from `daprmqcontenttype`. A key that isn't found returns `404`.
+
+Pros:
+
+- **DaprMQ isn't on the data path.** The payload goes straight from the store to your application's sidecar, so download capacity grows with your consumers, not with DaprMQ's gateways.
+- **Streamed.** As with service invocation, the payload isn't held in memory, and `max-body-size` doesn't limit it.
+
+Before you choose it:
+
+- **Use read-only credentials.** With DaprMQ's own credentials, your application can also overwrite or delete payloads through the component. If your credentials can't create the container, set `disableEntityManagement` to `"true"` on the component.
+- **There's no check per message.** The component can read any key your application has, and its credentials can read the whole container. A key stays readable until DaprMQ deletes its payload, so the token's expiry doesn't apply. Use this option only when every consumer is trusted to read every payload in the store, and limit the component with `scopes`.
 
 ## Create a DaprMQ instance
 
