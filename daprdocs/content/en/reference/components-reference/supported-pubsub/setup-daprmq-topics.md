@@ -136,7 +136,58 @@ DaprMQ stores a payload over 64 KiB (by default) in its Binary Store, and one ov
 
   A CloudEvent also carries the claim as the extension attributes `daprmqclaimtoken`, `daprmqpayloadsize` and `daprmqcontenttype`. Use these with a streaming subscription, which receives no metadata. The component sets them after the publisher's own attributes, so a publisher can't forge them. A `rawPayload` streaming subscription has no way to receive the claim, so use `"buffer"` for it.
 
-A structured-mode CloudEvent is always buffered. Set `payloadMode` and `maxBufferedPayloadBytes` in a subscription's metadata to use different values for that subscription.
+A CloudEvent your application publishes itself, with an extension attribute that isn't a string or with no `data`, is always delivered in full, even in `"claimToken"` mode. Set `payloadMode` and `maxBufferedPayloadBytes` in a subscription's metadata to use different values for that subscription.
+
+### Example: receiving a large payload with a claim token
+
+This subscription asks for claim tokens:
+
+```yaml
+apiVersion: dapr.io/v2alpha1
+kind: Subscription
+metadata:
+  name: invoices
+spec:
+  pubsubname: daprmq-pubsub
+  topic: invoices
+  routes:
+    default: /invoices
+  metadata:
+    payloadMode: "claimToken"
+```
+
+A publisher sends a 10 MiB PDF. To publish more than 4 MiB, raise [`dapr.io/max-body-size`]({{% ref "arguments-annotations-overview.md" %}}) on the publisher's sidecar.
+
+```bash
+curl -X POST http://localhost:3500/v1.0/publish/daprmq-pubsub/invoices \
+  -H "Content-Type: application/pdf" \
+  --data-binary @invoice.pdf
+```
+
+Your application's `/invoices` route receives the CloudEvent with no `data`, and the claim in its extension attributes. Without the tracing attributes Dapr also adds, it looks like this:
+
+```json
+{
+  "specversion": "1.0",
+  "id": "5f3c2a1e-8d4b-4c3a-9e1f-2b7d6a0c9e11",
+  "source": "checkout",
+  "type": "com.dapr.event.sent",
+  "topic": "invoices",
+  "pubsubname": "daprmq-pubsub",
+  "datacontenttype": "application/pdf",
+  "daprmqclaimtoken": "eyJrIjoicS1pbnZvaWNlcy8yZjRh...",
+  "daprmqpayloadsize": 10485760,
+  "daprmqcontenttype": "application/pdf"
+}
+```
+
+To get the payload, your application calls DaprMQ's REST API, the component's `httpEndpoint`, with the token:
+
+```bash
+curl -o invoice.pdf "http://localhost:8002/object/eyJrIjoicS1pbnZvaWNlcy8yZjRh..."
+```
+
+The response body is the payload, with `daprmqcontenttype` as its `Content-Type`. An invalid token returns `400`, an expired one `410`, and a payload that has been deleted `404`. Fetch the payload before your handler returns, and return an error if the fetch fails, so that the message is redelivered.
 
 ## Create a DaprMQ instance
 
