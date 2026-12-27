@@ -35,21 +35,21 @@ POST http://localhost:<daprPort>/v1.0-alpha2/conversation/<llm-name>/converse
 | `contextId` | The ID of an existing chat (like in ChatGPT). Optional |
 | `inputs` | Inputs for the conversation. Multiple inputs at one time are supported. Required |
 | `metadata` | Up to 16 key-value pairs to attach to the conversation for structured tagging (for example `user_id`, `session_id`). Not a mechanism for overriding component configuration. Optional |
-| `scrubPii` | A boolean value to enable obfuscation of sensitive information returning from the LLM. Optional |
+| `scrubPii` | A boolean value to enable obfuscation of sensitive information returning from the LLM, in the content and the reasoning. Tool-call arguments are returned as the model sent them. Optional |
 | `temperature` | A float value to control the temperature of the model. Used to optimize for consistency (0) or creativity (1). Optional |
 | `maxTokens` | Maximum number of tokens the model may generate for the completion; must be greater than 0. Mapped to each provider's native parameter (for example, OpenAI's `max_completion_tokens` or Anthropic's `max_tokens`) and overrides the component-level `maxTokens` metadata default. When the cap is reached, the choice's `finishReason` is `length`. Available from Dapr 1.19. Optional |
 | `tools` | Tools register the tools available to be used by the LLM during the conversation. Optional |
 | `toolChoice` | Controls which (if any) tool is called by the model. Values: `auto`, `required`, or specific tool name. Defaults to `auto` if tools are present. Optional |
 | `responseFormat` | Structured output described using a JSON Schema object. Use this when you want typed structured output. Supported by Deepseek, Google AI, Hugging Face, OpenAI, and Anthropic components. Optional |
 | `promptCacheRetention` | Retention duration for the prompt cache. When set, enables extended prompt caching so cached prefixes stay active longer. With OpenAI, supports up to 24 hours. See [OpenAI prompt caching](https://platform.openai.com/docs/guides/prompt-caching#prompt-cache-retention). Optional |
-| `reasoningEffort` | How much effort a reasoning model spends before answering, trading cost and latency against quality: for example `low`, `medium`, or `high`. Leading and trailing whitespace is trimmed, and a value that is empty after trimming is rejected with a `400` (gRPC `InvalidArgument`). The trimmed value goes to the component, which maps it to its provider's parameter. A component that doesn't support it, or doesn't support the given value, ignores it and logs a warning. See [Reasoning](#reasoning). Optional |
+| `reasoningEffort` | How much effort a reasoning model spends before answering, trading cost and latency against quality: for example `low`, `medium`, or `high`. Leading and trailing whitespace is trimmed and the value is lowercased; a value that is empty after trimming is rejected with a `400` (gRPC `InvalidArgument`). The value goes to the component, which maps it to its provider's parameter. A component that doesn't support it, or doesn't support the given value, ignores it and logs a warning. A provider can reject the request when its model doesn't accept the parameter. See [Reasoning](#reasoning). Optional |
 
 #### Input body
 
 | Field | Description |
 | --------- | ----------- |
 | `messages` | Array of conversation messages. Required |
-| `scrubPii` | A boolean value to enable obfuscation of sensitive information present in the content field. Optional |
+| `scrubPii` | A boolean value to enable obfuscation of sensitive information present in the content field, and in the reasoning sent back on assistant messages. Tool-call arguments are sent as they are. Optional |
 
 #### Message types
 
