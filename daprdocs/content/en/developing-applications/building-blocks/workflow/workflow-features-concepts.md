@@ -234,6 +234,43 @@ Because workflow retry policies are configured in code, the exact developer expe
 | **Maximum retry interval** | The maximum amount of time to wait before each subsequent retry. If set to 0, no retries will happen. |
 | **Retry timeout** | The global timeout for retries, regardless of any configured max number of attempts.  No further attempts are made executing activities after this timeout expires.
 
+The following Go example retries an activity up to three times, waiting 2, 4, and then 8 seconds:
+
+```go
+func OrderWorkflow(ctx *workflow.WorkflowContext) (any, error) {
+	var receipt string
+	err := ctx.CallActivity(ChargePayment,
+		workflow.WithActivityRetryPolicy(&workflow.RetryPolicy{
+			MaxAttempts:          4,               // Includes the first attempt
+			InitialRetryInterval: 2 * time.Second, // Required, must be greater than 0
+			BackoffCoefficient:   2,
+			MaxRetryInterval:     30 * time.Second,
+			RetryTimeout:         5 * time.Minute,
+		}),
+	).Await(&receipt)
+	if err != nil {
+		return nil, err // All attempts failed
+	}
+	return receipt, nil
+}
+```
+
+To retry a child workflow, pass the same policy to `CallChildWorkflow` with `workflow.WithChildWorkflowRetryPolicy`.
+
+In the Go SDK, a retry only makes progress while the workflow is waiting on that task with `Await` or `Select`. If you schedule several activities in parallel and await them one by one, a failed activity doesn't start its retry delay until the workflow reaches its task. To let the retries overlap, wait on all unfinished tasks together with `Select`:
+
+```go
+// tasks holds the parallel activity calls, each with a retry policy
+for pending := slices.Clone(tasks); len(pending) > 0; {
+	i, err := ctx.Select(pending...)
+	if err != nil {
+		return nil, err
+	}
+	pending = slices.Delete(pending, i, i+1)
+}
+// Every task has finished, so read the results with Await
+```
+
 Each retry of a child workflow is a separate instance with its own instance ID. From Dapr 1.19, the `ChildWorkflowInstanceCreated` event of a retry attempt in the parent's history records the instance ID of the first attempt (`retryParentInstanceInfo`). Tooling that reads a parent's history can group the attempts of one call by that ID, without walking the retry timers between them.
 
 ## External events
