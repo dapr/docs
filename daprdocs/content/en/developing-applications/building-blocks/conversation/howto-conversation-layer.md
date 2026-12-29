@@ -51,7 +51,7 @@ spec:
   - name: key
     value: <REPLACE_WITH_YOUR_KEY>
   - name: model
-    value: gpt-4-turbo
+    value: gpt-5.4
 ```
 
 ## Connect the conversation client

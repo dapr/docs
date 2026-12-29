@@ -120,11 +120,11 @@ $env:OLLAMA_MODEL = "qwen3:0.6b"
 
 {{< /tabpane >}}
 
-The `resources/llm-provider.yaml` component resolves `{{OLLAMA_ENDPOINT}}` and `{{OLLAMA_MODEL}}` from your environment automatically.
+The `resources/llm-provider.yaml` component resolves `OLLAMA_ENDPOINT` and `OLLAMA_MODEL` from your environment automatically.
 
 ### Alternative: OpenAI
 
-To use OpenAI instead, replace `resources/llm-provider.yaml` with:
+To use OpenAI instead, set the `OPENAI_API_KEY` environment variable and replace `resources/llm-provider.yaml` with:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -136,9 +136,9 @@ spec:
   version: v1
   metadata:
   - name: key
-    value: "{{OPENAI_API_KEY}}"
+    envRef: OPENAI_API_KEY
   - name: model
-    value: "gpt-4o-mini"
+    value: "gpt-5.4"
 ```
 
 Dapr also supports Anthropic, Mistral, and other providers through the [Conversation API]({{% ref "conversation-overview" %}}). Replace the component type and metadata while keeping `name: llm-provider`.
@@ -263,9 +263,9 @@ spec:
   - name: key
     value: "ollama"
   - name: model
-    value: "{{OLLAMA_MODEL}}"
+    envRef: OLLAMA_MODEL
   - name: endpoint
-    value: "{{OLLAMA_ENDPOINT}}"
+    envRef: OLLAMA_ENDPOINT
 ```
 
 * The `conversation.openai` component type is used for the Ollama-compatible OpenAI API.
