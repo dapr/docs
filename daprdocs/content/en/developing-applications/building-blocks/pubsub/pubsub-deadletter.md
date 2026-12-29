@@ -93,6 +93,100 @@ spec:
           retry: pubsubRetry
 ```
 
+## Attaching error details to dead letter messages
+
+{{% alert title="Preview" color="primary" %}}
+Attaching app error details to dead-letter messages is a [preview feature]({{% ref support-preview-features.md %}}). Enable `PubsubDeadLetterErrorDetails` in your [Configuration]({{% ref preview-features.md %}}), and set subscription metadata `deadLetterErrorDetails: "true"`.
+{{% /alert %}}
+
+When a subscriber returns `DROP` (or retries are exhausted and the message is forwarded to a dead letter topic), the application can include an optional error/detail string. Dapr can forward that text onto the dead-letter publish so downstream DLQ handlers can inspect why the message failed.
+
+### Enable the preview feature
+
+Enable `PubsubDeadLetterErrorDetails` as described in [how to enable preview features]({{% ref preview-features.md %}}).
+
+### Opt in on the subscription
+
+Both the Configuration feature and subscription metadata must be set. Optionally override the error truncation limit with `deadLetterErrorDetailsMaxLen` as it has a default of `1024` bytes (maximum `65536`). Any details written as publish metadata or broker/HTTP headers are further capped at `4096` bytes so they stay within common single-header limits. For example, add the following metadata to a [declarative subscription]({{% ref "subscription-methods.md#declarative-subscriptions" %}}).
+
+```yaml
+apiVersion: dapr.io/v2alpha1
+kind: Subscription
+metadata:
+  name: order
+spec:
+  topic: orders
+  routes:
+    default: /checkout
+  pubsubname: pubsub
+  deadLetterTopic: poisonMessages
+  metadata:
+    deadLetterErrorDetails: "true"
+    # deadLetterErrorDetailsMaxLen: "2048"
+scopes:
+- checkout
+```
+
+### Return an error details message from the app
+
+**HTTP**: include an optional string field `message` in the JSON status response:
+
+```json
+{
+  "status": "DROP",
+  "message": "validation failed: missing orderId"
+}
+```
+
+The same optional `message` field is supported on bulk subscribe entry statuses.
+
+**gRPC / streaming subscriptions**: set the optional `message` field on `TopicEventResponse` or on each bulk response entry.
+
+### How details appear on the dead letter message
+
+| Payload type | Where the detail is attached | Notes |
+| --- | --- | --- |
+| CloudEvents (structured) | `errordetails` CloudEvent extension on the event body | Extension holds the original text; no header decoding step. |
+| CloudEvents (binary mode, `application/octet-stream` payload) | `ce_errordetails` publish metadata | The key contains an underscore, so proxies such as nginx or gunicorn can drop it before it reaches an HTTP app. For a gRPC dead letter subscriber, Dapr rebuilds the CloudEvent from the `ce_` headers and sends the value as the `errordetails` extension (escaped; decode as below). |
+| CloudEvents (binary mode with JSON data / `application/json`) | `errordetails` publish metadata | Treated like non-CloudEvent JSON because the body has no `specversion`. |
+| Raw payload (`rawPayload: true`) | `errordetails` publish metadata (for example, a Kafka record header) | Prefer this key over underscore names so common HTTP proxies deliver it. |
+| Non-CloudEvent JSON | `errordetails` publish metadata (the body is left unchanged) | Prefer this key over underscore names so common HTTP proxies deliver it. |
+
+{{% alert title="Note" color="primary" %}}
+If the detail exceeds `deadLetterErrorDetailsMaxLen` (or the 4 KiB metadata-path cap), Dapr truncates it and appends `...[truncated]`.
+{{% /alert %}}
+
+### Failure behavior
+
+If the dead letter publish with details fails, Dapr logs a warning and publishes the message once more without details. Dapr does not do this when the failure is a timeout, an open circuit breaker, an unknown pub/sub component, or a publish to a topic the app is not allowed to use. The publish with details gets half of the 30-second dead letter publish deadline. If it used up that half, Dapr still sends the message without details, so the dead letter topic can receive both copies. For bulk subscriptions, Dapr publishes again only the entries the broker rejected, without details, and entries published on the first attempt keep their details. A dead letter message can therefore arrive without `errordetails` even when the feature is enabled and the app returned a `message`. Look for the warning in the sidecar log to find out why.
+
+### Decoding metadata and header values
+
+Metadata and header values (`errordetails`, `ce_errordetails`) are escaped to printable ASCII with Go's `strconv.QuoteToASCII` so they are safe as broker headers, HTTP headers, and gRPC metadata. The value has no surrounding quotes. Decode it before displaying or logging the original text.
+
+In Go, wrap the value in double quotes and pass it to `strconv.Unquote`:
+
+```go
+decoded, err := strconv.Unquote(`"` + value + `"`)
+```
+
+In Python:
+
+```python
+decoded = value.encode("ascii").decode("unicode_escape")
+```
+
+A JSON parser does not decode it correctly, because Go escapes such as `\U0001f600`, `\a`, and `\x00` are not valid JSON. If the Kafka component sets `escapeHeaders: true`, URL-decode the value first (see [receiving message headers with special characters]({{% ref "setup-apache-kafka.md#receiving-message-headers-with-special-characters" %}})).
+
+The `errordetails` extension on a structured CloudEvent holds the original text and needs no decoding. When a gRPC dead letter subscriber receives a binary-mode `application/octet-stream` message, the extension is rebuilt from `ce_errordetails`, so its value is escaped and needs the decoding step above.
+
+### Component support
+
+Support for adding error details depends on the payload path rather than a per-component feature flag:
+
+- **CloudEvents (structured):** The `errordetails` extension is written into the event body. All pub/sub components support including error details this way.
+- **Raw payload / binary CloudEvents:** The detail is set as publish metadata (`errordetails` or `ce_errordetails`). The error details will reach the broker (and the DLQ subscriber) if the component maps publish metadata to specific message broker headers or properties. For example, [Apache Kafka]({{% ref "setup-apache-kafka.md#dead-letter-error-details" %}}).
+
 ## Configuring a subscription for handling the dead letter topics
 
 Remember to now configure a subscription to handling the dead letter topics. For example you can create another declarative subscription to receive these on the same or a different application. The example below shows the checkout application subscribing to the `poisonMessages` topic with another subscription and sending these to be handled by the `/failedmessages` endpoint.

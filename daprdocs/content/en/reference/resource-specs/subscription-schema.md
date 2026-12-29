@@ -52,7 +52,7 @@ scopes:
 | pubsubname | N | The name of your pub/sub component. | `pubsub` |
 | deadLetterTopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
 | bulkSubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
-| metadata | N | Set subscribe metadata. | `{"key": "value"}` |
+| metadata | N | Set subscribe metadata. For dead-letter error details (preview), use `deadLetterErrorDetails: "true"` and optionally `deadLetterErrorDetailsMaxLen`. See [dead letter topics]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}). | `{"deadLetterErrorDetails": "true"}` |
 
 
 ## `v1alpha1` format
@@ -86,7 +86,7 @@ scopes:
 | route | Y | The endpoint to which all topic messages are sent. | `/checkout` |
 | pubsubname | N | The name of your pub/sub component. | `pubsub` |
 | deadlettertopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
-| metadata | N | Set subscribe metadata. | `{"key": "value"}` |
+| metadata | N | Set subscribe metadata. For dead-letter error details (preview), use `deadLetterErrorDetails: "true"` and optionally `deadLetterErrorDetailsMaxLen`. See [dead letter topics]({{% ref "pubsub-deadletter.md#attaching-error-details-to-dead-letter-messages" %}}). | `{"deadLetterErrorDetails": "true"}` |
 | bulksubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
 
 ## Related links
