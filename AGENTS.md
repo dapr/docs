@@ -19,6 +19,8 @@ To bring upstream changes in: fetch `upstream`, merge into the current branch, t
 | --- | --- |
 | `hugo.yaml` | Hugo configuration; `version_menu` (currently `v1.19 (latest)`) is read by the v1.19 deploy workflow as its gate |
 | `daprdocs/` | The Hugo site: `content`, `layouts`, `data`, `static`, `assets`, `archetypes`, `staticwebapp.config.json` |
+| `sdkdocs/` | SDK documentation per language (and `pluggable-components/`), mounted into the site by `module.mounts` in `hugo.yaml` |
+| `scripts/` | Shell scripts for tabpane formatting, backup-file cleanup and devcontainer setup |
 | `translations/docs-zh` | Submodule of `dapr/docs-zh`, pinned to a commit |
 | `diagrams/` | Diagram export and measurement scripts with their `*.test.mjs` |
 | `skills/vector-2d-diagrams/` | Diagram skill (its `*.test.mjs` files run under `test:diagrams`) |
