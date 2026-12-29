@@ -56,6 +56,8 @@ Given the following JSON loaded from `secretsFile`:
 }
 ```
 
+Secret values are always returned as strings. Numbers are returned exactly as they are written in the file, booleans as `"true"` or `"false"`, and `null` as an empty string.
+
 The flag `multiValued` determines whether the secret store presents a [name/value behavior or a multiple key-value per secret behavior]({{% ref "secrets_api.md#response-body" %}}).
 
 ### Name/Value semantics
