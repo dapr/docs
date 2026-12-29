@@ -118,7 +118,7 @@ spec:
         name: OPENAI_API_KEY
         key: OPENAI_API_KEY
     - name: model
-      value: gpt-4o-mini
+      value: gpt-5.4-mini
 auth:
   secretStore: conversation-secrets
 ```

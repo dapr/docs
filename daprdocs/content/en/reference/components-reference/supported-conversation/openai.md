@@ -20,7 +20,7 @@ spec:
   - name: key
     value: mykey
   - name: model
-    value: gpt-4-turbo
+    value: gpt-5.4
   - name: endpoint
     value: 'https://api.openai.com/v1'
   - name: responseCacheTTL
@@ -40,7 +40,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `key`   | Y | API key for OpenAI. | `mykey` |
-| `model` | N | The OpenAI LLM to use. Defaults to `gpt-5-nano`, or to the `OPENAI_MODEL` environment variable when it is set. | `gpt-4-turbo` |
+| `model` | N | The OpenAI LLM to use. Defaults to `gpt-5-nano`, or to the `OPENAI_MODEL` environment variable when it is set. OpenAI has shut down `gpt-5-nano`, so set a model. | `gpt-5.4` |
 | `maxTokens` | N | Default maximum number of tokens the model may generate per request. A request-level `maxTokens` value overrides this default. When unset, no cap is sent and the provider's own default applies. | `2048` |
 | `useLegacyMaxTokensField` | N | Send the token cap as `max_tokens` instead of `max_completion_tokens`. Set this when `endpoint` points at an OpenAI-compatible service that doesn't recognize `max_completion_tokens`, otherwise the cap is ignored. Defaults to `false`. | `true` |
 | `endpoint` | N | Custom API endpoint URL for OpenAI API-compatible services. If not specified, the default OpenAI API endpoint is used. Required when `apiType` is set to `azure`. | `https://api.openai.com/v1`, `https://example.openai.azure.com/` |
