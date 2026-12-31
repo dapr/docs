@@ -30,3 +30,13 @@ daprdocs/static/presentations/.DS_Store
 
 # Local diagram renders (skills/vector-2d-diagrams/scripts/render-scene.mjs)
 .diagram-renders/
+
+# macOS
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+__MACOSX/
