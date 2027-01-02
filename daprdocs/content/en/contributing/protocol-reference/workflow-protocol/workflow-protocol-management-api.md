@@ -55,7 +55,7 @@ Retrieves the current status and metadata of a workflow instance.
 | `workflow_name` | `string` | The name of the workflow. |
 | `created_at` | `Timestamp` | The time the instance was created. |
 | `last_updated_at` | `Timestamp` | The time the instance was last updated. |
-| `runtime_status` | `string` | The status (e.g., `RUNNING`, `COMPLETED`, `FAILED`, `TERMINATED`, `PENDING`). |
+| `runtime_status` | `string` | The status (e.g., `RUNNING`, `COMPLETED`, `FAILED`, `TERMINATED`, `PENDING`, `STALLED`). |
 | `properties` | `map<string, string>` | Additional component-specific metadata. |
 
 ### TerminateWorkflow
