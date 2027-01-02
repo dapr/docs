@@ -53,40 +53,37 @@ metadata:
   name: "mcp-server"
 spec:
   baseUrl: https://my-mcp-server:443
-  headers:
-  - name: "Accept"
-    value: "text/event-stream"
 ```
 
 ### Define the OAuth2 middleware and configuration components
 
-The following middleware component defines the connection to the OAuth2 provider:
+The following middleware component defines the connection to the OAuth2 provider. It uses the [OAuth2 client credentials middleware]({{% ref middleware-oauth2clientcredentials.md %}}), because an MCP client that runs as a service can't complete the browser login that the [OAuth2 authorization code middleware]({{% ref middleware-oauth2.md %}}) redirects to:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
 kind: Component
 metadata:
-  name: oauth2
+  name: oauth2clientcredentials
 spec:
-  type: middleware.http.oauth2
+  type: middleware.http.oauth2clientcredentials
   version: v1
   metadata:
   - name: clientId
     value: "<client-id>"
   - name: clientSecret
     value: "<client-secret>"
-  - name: authURL
-    value: "<authorization-url>"
   - name: tokenURL
     value: "<token-url>"
   - name: scopes
     value: "<comma-separated scopes>"
+  - name: headerName
+    value: "authorization"
 ```
 
 Next, create the configuration resource which tells Dapr to use the OAuth2 middleware:
 
 ```yaml
-piVersion: dapr.io/v1alpha1
+apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
   name: auth
@@ -95,8 +92,8 @@ spec:
     samplingRate: "1"
   httpPipeline:
     handlers:
-    - name: oauth2 # reference the oauth component here
-      type: middleware.http.oauth2    
+    - name: oauth2clientcredentials # reference the oauth component here
+      type: middleware.http.oauth2clientcredentials
 ```
 
 {{% alert title="Note" color="primary" %}} 
@@ -105,36 +102,27 @@ Visit [this link]({{% ref "component-secrets.md" %}}) to read on how to provide 
 
 ### Call the MCP server using an MCP client
 
-Copy the following code to a file named `mcpclient.py`:
+Install the MCP Python SDK with `pip install mcp`, then copy the following code to a file named `mcpclient.py`:
 
 ```python
 import asyncio
+
 from mcp import ClientSession
-from mcp.transport.http import HttpClientTransport
+from mcp.client.streamable_http import streamable_http_client
+
+# Default address of the Dapr process. Use an environment variable in production.
+# "mcp-server" is the HTTPEndpoint defined above and "mcp" is the path of the MCP server.
+MCP_URL = "http://localhost:3500/v1.0/invoke/mcp-server/method/mcp"
+
 
 async def main():
-    # Default address of the Dapr process. Use an environment variable in production
-    server_url = "http://localhost:3500/"
+    async with streamable_http_client(MCP_URL) as (read, write, *_):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
 
-    # Create an HTTP/SSE transport with a header to target our HTTPEndpoint defined above
-    transport = HttpClientTransport(
-        url=server_url,
-        headers={
-          "dapr-app-id": "mcp-server",
-        }
-        event_headers={
-            "Accept": "text/event-stream",
-        },
-    )
+            result = await session.list_tools()
+            print("Server tools:", [tool.name for tool in result.tools])
 
-    # Create an MCP session bound to the transport
-    async with ClientSession(transport) as session:
-        await session.initialize()
-
-        tools = await session.call("tools/list")
-        print("Server Tools:", tools))
-
-        await session.shutdown()
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -142,19 +130,19 @@ if __name__ == "__main__":
 
 ### Run the MCP client with Dapr
 
-Put the YAML files above into a `components` directory and run Dapr:
+Save the `Configuration` resource as `config.yaml`, put the other YAML files above into a `components` directory, and run Dapr:
 
 ```bash
 dapr run --app-id mcpclient --resources-path ./components --dapr-http-port 3500 --config ./config.yaml -- python mcpclient.py
 ```
 
-The MCP client causes Dapr to start an OAuth2 pipeline before connecting to the MCP server.  
+When the MCP client sends a request, Dapr gets an access token from the OAuth2 provider and adds it to the `authorization` header before calling the MCP server.
 
 ## How to enable Server-side Authentication
 
 ### Define the OAuth2 middleware and configuration components
 
-Define a middleware component the same as the client example.
+Define an [OAuth2 authorization code middleware]({{% ref middleware-oauth2.md %}}) component:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -180,7 +168,7 @@ spec:
 Next, create the configuration component, with the modification of an `appHttpPipeline` field. This tells Dapr to apply the middleware for incoming calls.
 
 ```yaml
-piVersion: dapr.io/v1alpha1
+apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
   name: auth
@@ -195,7 +183,7 @@ spec:
 
 ### Run the MCP server with Dapr
 
-Put the YAML files above in `components` directory and run Dapr:
+Save the `Configuration` resource as `config.yaml`, put the other YAML file above into a `components` directory, and run Dapr:
 
 ```bash
 dapr run --app-id mcpclient --resources-path ./components --dapr-http-port 3500 --config ./config.yaml -- python mcpserver.py
